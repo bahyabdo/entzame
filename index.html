@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
   
-  <!-- مكتبات الباركود (توليد + قراءة بالكاميرا) وتصدير/استيراد الملفات -->
+  <!-- مكتبات الباركود وتصدير/استيراد الملفات -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -117,19 +117,19 @@
   </div>
   <div id="userControls" class="hidden" style="display:flex; align-items:center; gap:12px;">
     <span id="userNameDisplay" style="font-size:14px; font-weight:700;"></span>
-    <button class="btn btn-danger btn-sm" id="btnLogout">تسجيل خروج</button>
+    <button type="button" class="btn btn-danger btn-sm" onclick="window.appLogout && window.appLogout()">تسجيل خروج</button>
   </div>
 </header>
 
 <div class="container">
-  <!-- تنبيه عام من الإدارة العليا -->
+  <div id="globalErrorBanner" class="alert alert-danger hidden"></div>
   <div id="globalNoticeBanner" class="alert alert-info hidden"></div>
 
   <!-- 1. البوابة الرئيسية الموحدة (تبويب المعلم + تبويب الطالب) -->
   <div id="landingView" class="card" style="max-width:520px; margin:30px auto;">
     <div class="portal-switcher">
-      <button type="button" class="portal-btn active" id="btnSwitchTeacher">بوابة المعلم</button>
-      <button type="button" class="portal-btn" id="btnSwitchStudent">بوابة الطالب</button>
+      <button type="button" class="portal-btn active" id="btnSwitchTeacher" onclick="switchPortal('teacher')">بوابة المعلم</button>
+      <button type="button" class="portal-btn" id="btnSwitchStudent" onclick="switchPortal('student')">بوابة الطالب</button>
     </div>
 
     <!-- قسم بوابة المعلم -->
@@ -140,7 +140,7 @@
         سجّل الدخول مباشرة لإدارة مقرراتك، استيراد قوائم الطلاب، وعرض باركود الحضور الديناميكي
       </p>
       <div id="loginErrorBox" class="alert alert-danger hidden" style="text-align:right;"></div>
-      <button type="button" class="btn btn-primary" id="btnGoogleLogin" style="width:100%; justify-content:center; padding:12px;">
+      <button type="button" class="btn btn-primary" id="btnGoogleLogin" onclick="window.appGoogleLogin && window.appGoogleLogin()" style="width:100%; justify-content:center; padding:12px;">
         الدخول باستخدام حساب جوجل (Google)
       </button>
     </div>
@@ -153,10 +153,10 @@
       </p>
       <div id="qrReader" style="width:100%; border-radius:10px; overflow:hidden; margin-bottom:12px;"></div>
       <div style="text-align:center;">
-        <button type="button" class="btn btn-accent" id="btnStartCameraScan" style="width:100%; justify-content:center;">
+        <button type="button" class="btn btn-accent" id="btnStartCameraScan" onclick="startCameraScanner()" style="width:100%; justify-content:center;">
           فتح الكاميرا لمسح الباركود
         </button>
-        <button type="button" class="btn btn-danger hidden" id="btnStopCameraScan" style="width:100%; justify-content:center; margin-top:8px;">
+        <button type="button" class="btn btn-danger hidden" id="btnStopCameraScan" onclick="stopCameraScanner()" style="width:100%; justify-content:center; margin-top:8px;">
           إغلاق الكاميرا
         </button>
       </div>
@@ -167,7 +167,7 @@
     </div>
   </div>
 
-  <!-- 2. شاشة الحساب الموقوف (فقط في حال قام المالك بإيقافه يدوياً) -->
+  <!-- 2. شاشة الحساب الموقوف -->
   <div id="suspendedView" class="card hidden" style="max-width:520px; margin:40px auto; text-align:center;">
     <h3 style="color:var(--danger);">تم إيقاف صلاحية هذا الحساب</h3>
     <p style="color:var(--muted); line-height:1.7;">
@@ -178,9 +178,9 @@
   <!-- 3. لوحة تحكم الدكتور + الإدارة العليا -->
   <div id="dashboardView" class="hidden">
     <div class="tabs">
-      <div class="tab active" id="tabCourses">مقرراتي الدراسية</div>
-      <div class="tab" id="tabNewCourse">+ إضافة مقرر جديد</div>
-      <div class="tab hidden" id="tabRoot">لوحة الإدارة العليا (Root) <span id="newDoctorsBadge" class="badge badge-danger hidden" style="margin-right:6px;">0</span></div>
+      <div class="tab active" id="tabCourses" onclick="switchTab('courses')">مقرراتي الدراسية</div>
+      <div class="tab" id="tabNewCourse" onclick="switchTab('newCourse')">+ إضافة مقرر جديد</div>
+      <div class="tab hidden" id="tabRoot" onclick="switchTab('root')">لوحة الإدارة العليا (Root) <span id="newDoctorsBadge" class="badge badge-danger hidden" style="margin-right:6px;">0</span></div>
     </div>
 
     <!-- تبويب المقررات -->
@@ -202,7 +202,7 @@
       <input type="text" id="cLevel" placeholder="مثال: الفرقة الثالثة - تكنولوجيا التعليم" />
       
       <label>طريقة إدخال قائمة الطلاب</label>
-      <select id="importMode">
+      <select id="importMode" onchange="toggleImportSource()">
         <option value="open">تسجيل مفتوح مؤقت (يُضاف الطالب تلقائياً عند مسح الباركود)</option>
         <option value="file">رفع كشف طلاب (Excel / Word / PDF)</option>
         <option value="copy">نسخ قائمة الطلاب من مقرر حالي لديك</option>
@@ -210,7 +210,7 @@
 
       <div id="fileImportBox" class="hidden">
         <label>اختر ملف الكشف (.xlsx, .xls, .csv, .docx, .pdf)</label>
-        <input type="file" id="rosterFile" accept=".xlsx,.xls,.csv,.docx,.pdf" />
+        <input type="file" id="rosterFile" accept=".xlsx,.xls,.csv,.docx,.pdf" onchange="window.appHandleFileUpload && window.appHandleFileUpload(event)" />
         <div id="parsedPreview" class="alert alert-info hidden"></div>
       </div>
 
@@ -219,12 +219,12 @@
         <select id="copySourceCourse"></select>
       </div>
 
-      <button type="button" class="btn btn-primary" id="btnCreateCourse">حفظ وإنشاء المقرر</button>
+      <button type="button" class="btn btn-primary" id="btnCreateCourse" onclick="window.appCreateCourse && window.appCreateCourse()">حفظ وإنشاء المقرر</button>
     </div>
 
     <!-- شاشة إدارة المقرر والباركود -->
     <div id="secCourseManage" class="hidden">
-      <button type="button" class="btn btn-outline btn-sm" id="btnBackCourses" style="margin-bottom:14px;">← العودة للمقررات</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="window.appBackCourses && window.appBackCourses()" style="margin-bottom:14px;">← العودة للمقررات</button>
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
           <div>
@@ -233,22 +233,20 @@
             <span id="mCourseMeta" style="color:var(--muted); font-size:13px;"></span>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-accent" id="btnStartSession">بدء تسجيل الغياب (QR)</button>
-            <button type="button" class="btn btn-primary" id="btnExportExcel">أرشيف Excel الشامل</button>
-            <button type="button" class="btn btn-warning" id="btnExportPDF">كشف الإنذارات والحرمان (PDF)</button>
+            <button type="button" class="btn btn-accent" id="btnStartSession" onclick="window.appStartSession && window.appStartSession()">بدء تسجيل الغياب (QR)</button>
+            <button type="button" class="btn btn-primary" onclick="window.appExportExcel && window.appExportExcel()">أرشيف Excel الشامل</button>
+            <button type="button" class="btn btn-warning" onclick="window.appExportPDF && window.appExportPDF()">كشف الإنذارات والحرمان (PDF)</button>
           </div>
         </div>
 
-        <!-- خيار تفعيل أو تعطيل الـ GPS التلقائي للمعلم -->
         <div class="checkbox-row" style="margin-top:16px;">
-          <input type="checkbox" id="enableGpsToggle" checked />
+          <input type="checkbox" id="enableGpsToggle" checked onchange="window.appGpsToggle && window.appGpsToggle()" />
           <div>
             <label for="enableGpsToggle" style="font-weight:700; cursor:pointer;">تفعيل التحديد الجغرافي التلقائي (GPS) للجلسة</label>
             <div style="font-size:12px; color:var(--muted);">عند التفعيل يُلزم الطالب بالتواجد داخل نطاق القاعة؛ وعند الإلغاء يعتمد التسجيل على الباركود المتجدد وبصمة الهاتف فقط.</div>
           </div>
         </div>
 
-        <!-- لوحة الجلسة النشطة -->
         <div id="liveSessionPanel" class="hidden" style="margin-top:20px; padding-top:20px; border-top:2px solid var(--border);">
           <div id="liveSessionGrid" class="grid" style="grid-template-columns: 1fr 1fr; align-items:center;">
             <div id="qrBox">
@@ -261,18 +259,17 @@
               <p id="gpsStatus" style="font-size:13px; color:var(--accent); font-weight:700;">جاري تهيئة الجلسة...</p>
               <div id="radiusControlBox">
                 <label>توسيع النطاق الجغرافي يدوياً: <strong id="radiusVal">30</strong> متر</label>
-                <input type="range" id="radiusSlider" min="15" max="250" step="5" value="30" style="width:100%; margin-bottom:14px;" />
+                <input type="range" id="radiusSlider" min="15" max="250" step="5" value="30" oninput="window.appUpdateRadius && window.appUpdateRadius(this.value)" style="width:100%; margin-bottom:14px;" />
               </div>
               <div style="background:#f8fafc; padding:12px; border-radius:8px; margin-bottom:14px;">
                 <span>الحضور المسجل في هذه المحاضرة: </span>
                 <strong id="liveCount" style="font-size:22px; color:var(--primary);">0</strong> طالب
               </div>
-              <button type="button" class="btn btn-danger" id="btnStopSession">إغلاق جلسة الغياب نهائياً</button>
+              <button type="button" class="btn btn-danger" onclick="window.appStopSession && window.appStopSession(false)">إغلاق جلسة الغياب نهائياً</button>
             </div>
           </div>
         </div>
 
-        <!-- جدول إحصائيات الطلاب -->
         <h3 style="margin-top:24px;">سجل انتظام الطلاب في المقرر</h3>
         <div style="overflow-x:auto;">
           <table>
@@ -313,7 +310,7 @@
         </div>
         <label>إشعار إداري عام يظهر لجميع الدكاترة (اتركه فارغاً للإخفاء)</label>
         <input type="text" id="rootGlobalNotice" placeholder="مثال: يرجى تحميل أرشيف المقررات قبل نهاية الأسبوع..." />
-        <button type="button" class="btn btn-primary" id="btnSaveRoot">حفظ الإعدادات العامة</button>
+        <button type="button" class="btn btn-primary" onclick="window.appSaveRoot && window.appSaveRoot()">حفظ الإعدادات العامة</button>
       </div>
 
       <div class="card">
@@ -367,7 +364,7 @@
         <label>الاسم الكامل (للتسجيل في القائمة المفتوحة)</label>
         <input type="text" id="stNameInput" placeholder="اكتب اسمك الرباعي" />
       </div>
-      <button type="button" class="btn btn-accent" id="btnSubmitStudent" style="width:100%; justify-content:center; padding:12px;">
+      <button type="button" class="btn btn-accent" id="btnSubmitStudent" onclick="window.appSubmitStudent && window.appSubmitStudent()" style="width:100%; justify-content:center; padding:12px;">
         تأكيد تسجيل الحضور
       </button>
     </div>
@@ -378,7 +375,82 @@
   جميع الحقوق محفوظة © 2026 منصة <strong>انتظام | ENTEZAM</strong> — تصميم وتطوير: <strong>الباهي عبدالرحمن محمد</strong>
 </footer>
 
-<!-- Firebase SDK -->
+<!-- سكربت الواجهة الأساسي الفوري (يعمل دائماً حتى قبل تحميل Firebase) -->
+<script>
+  let html5QrScanner = null;
+
+  function switchPortal(portal) {
+    document.getElementById('btnSwitchTeacher').classList.toggle('active', portal === 'teacher');
+    document.getElementById('btnSwitchStudent').classList.toggle('active', portal === 'student');
+    document.getElementById('teacherPortalBox').classList.toggle('hidden', portal !== 'teacher');
+    document.getElementById('studentPortalBox').classList.toggle('hidden', portal !== 'student');
+    if (portal === 'teacher') stopCameraScanner();
+  }
+
+  function switchTab(tab) {
+    ['secCourses', 'secNewCourse', 'secCourseManage', 'secRoot'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    });
+    ['tabCourses', 'tabNewCourse', 'tabRoot'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.remove('active');
+    });
+    if (tab === 'courses') {
+      document.getElementById('secCourses').classList.remove('hidden');
+      document.getElementById('tabCourses').classList.add('active');
+    } else if (tab === 'newCourse') {
+      document.getElementById('secNewCourse').classList.remove('hidden');
+      document.getElementById('tabNewCourse').classList.add('active');
+      if (window.appPopulateCopy) window.appPopulateCopy();
+    } else if (tab === 'root') {
+      document.getElementById('secRoot').classList.remove('hidden');
+      document.getElementById('tabRoot').classList.add('active');
+      if (window.appMarkDoctorsSeen) window.appMarkDoctorsSeen();
+    }
+  }
+
+  function toggleImportSource() {
+    var mode = document.getElementById('importMode').value;
+    document.getElementById('fileImportBox').classList.toggle('hidden', mode !== 'file');
+    document.getElementById('copyImportBox').classList.toggle('hidden', mode !== 'copy');
+  }
+
+  async function startCameraScanner() {
+    if (typeof Html5Qrcode === 'undefined') {
+      alert("مكتبة الكاميرا قيد التحميل، انتظر ثانية ثم أعد المحاولة.");
+      return;
+    }
+    try {
+      html5QrScanner = new Html5Qrcode("qrReader");
+      document.getElementById('btnStartCameraScan').classList.add('hidden');
+      document.getElementById('btnStopCameraScan').classList.remove('hidden');
+      await html5QrScanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        function(decodedText) {
+          stopCameraScanner();
+          window.location.href = decodedText;
+        }
+      );
+    } catch (err) {
+      alert("تعذر فتح الكاميرا: تأكد من السماح للمتصفح بالكاميرا، أو امسح الباركود بكاميرا هاتفك مباشرة.");
+      document.getElementById('btnStartCameraScan').classList.remove('hidden');
+      document.getElementById('btnStopCameraScan').classList.add('hidden');
+    }
+  }
+
+  function stopCameraScanner() {
+    if (html5QrScanner) {
+      html5QrScanner.stop().catch(function() {});
+      html5QrScanner = null;
+    }
+    document.getElementById('btnStartCameraScan').classList.remove('hidden');
+    document.getElementById('btnStopCameraScan').classList.add('hidden');
+  }
+</script>
+
+<!-- سكربت Firebase والمنطق السحابي -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -397,11 +469,18 @@
 
   const ROOT_EMAIL = "albahyabdlrhman@gmail.com";
 
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const db = getDatabase(app);
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
+  let app, auth, db, provider;
+  try {
+    app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db = getDatabase(app);
+    provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+  } catch (initErr) {
+    const b = document.getElementById('globalErrorBanner');
+    b.textContent = "خطأ في الاتصال بخادم Firebase: " + initErr.message;
+    b.classList.remove('hidden');
+  }
 
   let currentUser = null;
   let currentCourses = {};
@@ -410,64 +489,15 @@
   let activeAttendeesRef = null;
   let qrTimer = null;
   let countdownTimer = null;
-  let html5QrScanner = null;
   let parsedStudentsBuffer = [];
+  let cachedDoctors = {};
   let sysSettings = { defaultRadius: 30, absenceLimit: 25, retentionDays: 150, notice: "" };
 
   function escapeHtml(str) {
     return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
   }
 
-  // التبديل بين بوابة المعلم وبوابة الطالب
-  document.getElementById('btnSwitchTeacher').addEventListener('click', () => {
-    document.getElementById('btnSwitchTeacher').classList.add('active');
-    document.getElementById('btnSwitchStudent').classList.remove('active');
-    document.getElementById('teacherPortalBox').classList.remove('hidden');
-    document.getElementById('studentPortalBox').classList.add('hidden');
-    stopCameraScanner();
-  });
-
-  document.getElementById('btnSwitchStudent').addEventListener('click', () => {
-    document.getElementById('btnSwitchStudent').classList.add('active');
-    document.getElementById('btnSwitchTeacher').classList.remove('active');
-    document.getElementById('studentPortalBox').classList.remove('hidden');
-    document.getElementById('teacherPortalBox').classList.add('hidden');
-  });
-
-  // مسح الباركود بالكاميرا من بوابة الطالب
-  document.getElementById('btnStartCameraScan').addEventListener('click', async () => {
-    try {
-      html5QrScanner = new Html5Qrcode("qrReader");
-      document.getElementById('btnStartCameraScan').classList.add('hidden');
-      document.getElementById('btnStopCameraScan').classList.remove('hidden');
-      await html5QrScanner.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 220, height: 220 } },
-        (decodedText) => {
-          stopCameraScanner();
-          window.location.href = decodedText;
-        }
-      );
-    } catch (err) {
-      alert("تعذر فتح الكاميرا: تأكد من السماح للمتصفح باستخدام الكاميرا، أو امسح الباركود بكاميرا الهاتف مباشرة.");
-      document.getElementById('btnStartCameraScan').classList.remove('hidden');
-      document.getElementById('btnStopCameraScan').classList.add('hidden');
-    }
-  });
-
-  document.getElementById('btnStopCameraScan').addEventListener('click', stopCameraScanner);
-
-  function stopCameraScanner() {
-    if (html5QrScanner) {
-      html5QrScanner.stop().catch(() => {});
-      html5QrScanner = null;
-    }
-    document.getElementById('btnStartCameraScan').classList.remove('hidden');
-    document.getElementById('btnStopCameraScan').classList.add('hidden');
-  }
-
-  // تسجيل الدخول بجوجل
-  document.getElementById('btnGoogleLogin').addEventListener('click', async () => {
+  window.appGoogleLogin = async () => {
     const errBox = document.getElementById('loginErrorBox');
     errBox.classList.add('hidden');
     try {
@@ -486,14 +516,14 @@
         errBox.classList.remove('hidden');
       }
     }
-  });
+  };
 
   getRedirectResult(auth).catch(() => {});
 
-  document.getElementById('btnLogout').addEventListener('click', () => {
-    if (activeSessionId) stopLiveSession(true);
+  window.appLogout = () => {
+    if (activeSessionId) window.appStopSession(true);
     signOut(auth);
-  });
+  };
 
   const urlParams = new URLSearchParams(window.location.search);
   const scanCourseId = urlParams.get('c');
@@ -522,10 +552,6 @@
     document.getElementById('studentView').classList.remove('hidden');
     initStudentCheckIn(scanCourseId, scanSessionId, scanToken);
   } else {
-    initAuthListener();
-  }
-
-  function initAuthListener() {
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         document.getElementById('landingView').classList.remove('hidden');
@@ -543,7 +569,6 @@
       const docRef = ref(db, `doctors/${user.uid}`);
       const snap = await get(docRef);
 
-      // أي مستخدم يسجل حساب جديد يُعتمد تلقائياً (approved: true) ويُعلّم بـ seenByRoot: false ليظهر إشعار للمالك
       if (!snap.exists()) {
         await set(docRef, {
           name: user.displayName,
@@ -569,34 +594,13 @@
     });
   }
 
-  function switchTab(tab) {
-    ['secCourses', 'secNewCourse', 'secCourseManage', 'secRoot'].forEach(id => document.getElementById(id).classList.add('hidden'));
-    ['tabCourses', 'tabNewCourse', 'tabRoot'].forEach(id => document.getElementById(id)?.classList.remove('active'));
-    if (tab === 'courses') {
-      document.getElementById('secCourses').classList.remove('hidden');
-      document.getElementById('tabCourses').classList.add('active');
-    } else if (tab === 'newCourse') {
-      document.getElementById('secNewCourse').classList.remove('hidden');
-      document.getElementById('tabNewCourse').classList.add('active');
-      populateCopySelect();
-    } else if (tab === 'root') {
-      document.getElementById('secRoot').classList.remove('hidden');
-      document.getElementById('tabRoot').classList.add('active');
-      markAllDoctorsSeenByRoot();
-    }
-  }
-
-  document.getElementById('tabCourses').addEventListener('click', () => switchTab('courses'));
-  document.getElementById('tabNewCourse').addEventListener('click', () => switchTab('newCourse'));
-  document.getElementById('tabRoot').addEventListener('click', () => switchTab('root'));
-
-  document.getElementById('btnBackCourses').addEventListener('click', () => {
+  window.appBackCourses = () => {
     if (activeSessionId) {
       if (!confirm("يوجد جلسة غياب مفتوحة حالياً، هل تريد إغلاقها والعودة للمقررات؟")) return;
-      stopLiveSession(true);
+      window.appStopSession(true);
     }
     switchTab('courses');
-  });
+  };
 
   function loadDoctorCourses(isRoot) {
     onValue(ref(db, `courses`), async (snap) => {
@@ -673,21 +677,15 @@
     });
   }
 
-  document.getElementById('importMode').addEventListener('change', () => {
-    const mode = document.getElementById('importMode').value;
-    document.getElementById('fileImportBox').classList.toggle('hidden', mode !== 'file');
-    document.getElementById('copyImportBox').classList.toggle('hidden', mode !== 'copy');
-  });
-
-  function populateCopySelect() {
+  window.appPopulateCopy = () => {
     const sel = document.getElementById('copySourceCourse');
     sel.innerHTML = '';
     Object.entries(currentCourses).forEach(([cid, c]) => {
       sel.innerHTML += `<option value="${cid}">${escapeHtml(c.courseNumber || '')} - ${escapeHtml(c.name)}</option>`;
     });
-  }
+  };
 
-  document.getElementById('rosterFile').addEventListener('change', async (e) => {
+  window.appHandleFileUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
     parsedStudentsBuffer = [];
@@ -732,7 +730,7 @@
     } catch (err) {
       alert("تعذر قراءة الملف: " + err.message);
     }
-  });
+  };
 
   function extractStudentsFromText(text) {
     const lines = text.split(/\r?\n/);
@@ -744,7 +742,6 @@
     });
   }
 
-  // توليد رقم تسلسلي تلقائي للمقرر (ENT-1001, ENT-1002, ...)
   async function generateNextCourseNumber() {
     const counterRef = ref(db, 'counters/courseSeq');
     const result = await runTransaction(counterRef, (currentVal) => {
@@ -753,7 +750,7 @@
     return `ENT-${result.snapshot.val()}`;
   }
 
-  document.getElementById('btnCreateCourse').addEventListener('click', async () => {
+  window.appCreateCourse = async () => {
     const name = document.getElementById('cName').value.trim();
     const code = document.getElementById('cCode').value.trim();
     const level = document.getElementById('cLevel').value.trim();
@@ -801,7 +798,7 @@
     } finally {
       btn.disabled = false;
     }
-  });
+  };
 
   window.openCourseManage = (cid) => {
     activeCourseId = cid;
@@ -815,7 +812,7 @@
     renderCourseAttendanceTable(cid);
   };
 
-  document.getElementById('enableGpsToggle').addEventListener('change', async () => {
+  window.appGpsToggle = async () => {
     const useGps = document.getElementById('enableGpsToggle').checked;
     document.getElementById('radiusControlBox').classList.toggle('hidden', !useGps);
 
@@ -840,9 +837,9 @@
         document.getElementById('gpsStatus').textContent = "التحقق الجغرافي معطّل (الحضور بالباركود الديناميكي وبصمة الجهاز فقط).";
       }
     }
-  });
+  };
 
-  document.getElementById('btnStartSession').addEventListener('click', () => {
+  window.appStartSession = () => {
     const useGps = document.getElementById('enableGpsToggle').checked;
     const btnStart = document.getElementById('btnStartSession');
     btnStart.disabled = true;
@@ -911,7 +908,7 @@
       document.getElementById('gpsStatus').textContent = "التحقق الجغرافي معطّل (الحضور بالباركود الديناميكي وبصمة الجهاز فقط).";
       launchSession(null, null);
     }
-  });
+  };
 
   function generateToken() {
     return Math.random().toString(36).substring(2, 8).toUpperCase();
@@ -925,17 +922,14 @@
     new QRCode(qrDiv, { text: scanUrl, width: 220, height: 220 });
   }
 
-  document.getElementById('radiusSlider').addEventListener('input', async (e) => {
-    const val = e.target.value;
+  window.appUpdateRadius = async (val) => {
     document.getElementById('radiusVal').textContent = val;
     if (activeSessionId) {
       await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), { radius: Number(val) });
     }
-  });
+  };
 
-  document.getElementById('btnStopSession').addEventListener('click', () => stopLiveSession(false));
-
-  async function stopLiveSession(silent = false) {
+  window.appStopSession = async (silent = false) => {
     clearInterval(qrTimer);
     clearInterval(countdownTimer);
     if (activeAttendeesRef) {
@@ -950,7 +944,7 @@
     document.getElementById('liveSessionPanel').classList.add('hidden');
     renderCourseAttendanceTable(activeCourseId);
     if (!silent) alert("تم إغلاق جلسة الغياب بنجاح.");
-  }
+  };
 
   async function renderCourseAttendanceTable(cid) {
     const tbody = document.getElementById('studentsTableBody');
@@ -1002,7 +996,7 @@
     alert("تم تسجيل حضور الطالب يدوياً.");
   };
 
-  document.getElementById('btnExportExcel').addEventListener('click', async () => {
+  window.appExportExcel = async () => {
     const course = currentCourses[activeCourseId];
     const sessionsSnap = await get(ref(db, `sessions/${activeCourseId}`));
     const sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
@@ -1050,9 +1044,9 @@
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(matrixRows), "سجل المحاضرات");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(metaRows), "بيانات الجلسات");
     XLSX.writeFile(wb, `أرشيف_انتظام_${course.courseNumber || course.code}.xlsx`);
-  });
+  };
 
-  document.getElementById('btnExportPDF').addEventListener('click', async () => {
+  window.appExportPDF = async () => {
     const course = currentCourses[activeCourseId];
     const sessionsSnap = await get(ref(db, `sessions/${activeCourseId}`));
     const sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
@@ -1115,7 +1109,6 @@
           th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: center; }
           th { background: #f1f5f9; }
           .footer { margin-top: 30px; display: flex; justify-content: space-between; font-size: 13px; color: #475569; }
-          @media print { button { display: none; } }
         </style>
       </head>
       <body>
@@ -1146,14 +1139,13 @@
           <span>توقيع أستاذ المقرر: ............................</span>
           <span>نظام انتظام — إعداد: الباهي عبدالرحمن محمد</span>
         </div>
-        <script>window.onload = () => { window.print(); };<\/script>
+        <script>window.onload = function() { window.print(); };<\/script>
       </body>
       </html>
     `);
     printWin.document.close();
-  });
+  };
 
-  // ================= منطق الطالب عند مسح الباركود =================
   async function initStudentCheckIn(cid, sid, token) {
     try {
       const courseSnap = await get(ref(db, `courses/${cid}`));
@@ -1193,7 +1185,7 @@
     }
   }
 
-  document.getElementById('btnSubmitStudent').addEventListener('click', async () => {
+  window.appSubmitStudent = async () => {
     const code = document.getElementById('stCodeInput').value.trim();
     const stName = document.getElementById('stNameInput').value.trim();
     if (!code) return alert("يرجى إدخال الكود الجامعي.");
@@ -1274,7 +1266,7 @@
       btn.disabled = false;
       showStudentError("حدث خطأ: " + err.message);
     }
-  });
+  };
 
   function getDistanceMeters(lat1, lon1, lat2, lon2) {
     const R = 6371e3;
@@ -1295,8 +1287,6 @@
     document.getElementById('stAlertBox').innerHTML = `<div class="alert alert-danger">${msg}</div>`;
   }
 
-  // ================= صلاحيات الإدارة العليا (Root) وإشعار المسجلين الجدد =================
-  let cachedDoctors = {};
   function loadRootData() {
     onValue(ref(db, 'doctors'), (snap) => {
       const tbody = document.getElementById('rootDoctorsTable');
@@ -1337,13 +1327,13 @@
     });
   }
 
-  async function markAllDoctorsSeenByRoot() {
+  window.appMarkDoctorsSeen = async () => {
     for (const [uid, d] of Object.entries(cachedDoctors)) {
       if (d.seenByRoot === false) {
         await update(ref(db, `doctors/${uid}`), { seenByRoot: true });
       }
     }
-  }
+  };
 
   window.toggleDoctorApproval = (uid, status) => update(ref(db, `doctors/${uid}`), { approved: status });
   window.extendCourseRetention = (cid, currentExp) => update(ref(db, `courses/${cid}`), { expiresAt: currentExp + (60 * 24 * 60 * 60 * 1000) });
@@ -1353,7 +1343,7 @@
     await remove(ref(db, `sessions/${cid}`));
   };
 
-  document.getElementById('btnSaveRoot').addEventListener('click', async () => {
+  window.appSaveRoot = async () => {
     await set(ref(db, 'system_settings'), {
       defaultRadius: Number(document.getElementById('rootDefaultRadius').value),
       absenceLimit: Number(document.getElementById('rootAbsenceLimit').value),
@@ -1361,7 +1351,7 @@
       notice: document.getElementById('rootGlobalNotice').value.trim()
     });
     alert("تم حفظ إعدادات النظام العامة بنجاح.");
-  });
+  };
 </script>
 </body>
 </html>

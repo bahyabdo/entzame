@@ -56,6 +56,26 @@
       cursor: pointer; background: transparent; color: var(--muted); transition: 0.2s;
     }
     .portal-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .sub-auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #f1f5f9;
+      padding: 4px; border-radius: 10px; margin-bottom: 16px;
+    }
+    .sub-auth-btn {
+      border: none; padding: 8px; border-radius: 7px; font-weight: 700; font-size: 13px;
+      cursor: pointer; background: transparent; color: var(--muted); transition: 0.2s;
+    }
+    .sub-auth-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .divider {
+      display: flex; align-items: center; text-align: center; color: var(--muted);
+      font-size: 12px; margin: 16px 0;
+    }
+    .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid var(--border); }
+    .divider:not(:empty)::before { margin-left: 10px; }
+    .divider:not(:empty)::after { margin-right: 10px; }
+    .link-btn {
+      background: none; border: none; color: var(--primary); font-weight: 700;
+      font-size: 13px; cursor: pointer; text-decoration: underline; padding: 0;
+    }
     .btn {
       border: none; border-radius: 8px; padding: 10px 18px; font-weight: 700; cursor: pointer;
       display: inline-flex; align-items: center; gap: 8px; font-size: 14px; transition: 0.2s;
@@ -69,7 +89,7 @@
     .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
     .btn-sm { padding: 6px 12px; font-size: 12px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; }
-    input[type="text"], input[type="number"], input[type="file"], select {
+    input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="file"], select {
       width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px;
       font-size: 14px; margin-top: 6px; margin-bottom: 14px; outline: none;
     }
@@ -94,6 +114,7 @@
     .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-weight: 600; font-size: 14px; line-height: 1.6; }
     .alert-danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
     .alert-info { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+    .alert-ok { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
     #qrBox { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; background: #fff; border-radius: 16px; border: 2px dashed var(--primary); }
     footer {
       text-align: center; padding: 18px; background: #fff; border-top: 1px solid var(--border);
@@ -117,7 +138,7 @@
   </div>
   <div id="userControls" class="hidden" style="display:flex; align-items:center; gap:12px;">
     <span id="userNameDisplay" style="font-size:14px; font-weight:700;"></span>
-    <button type="button" class="btn btn-danger btn-sm" onclick="window.appLogout && window.appLogout()">تسجيل خروج</button>
+    <button type="button" class="btn btn-danger btn-sm" onclick="appLogout()">تسجيل خروج</button>
   </div>
 </header>
 
@@ -132,17 +153,74 @@
       <button type="button" class="portal-btn" id="btnSwitchStudent" onclick="switchPortal('student')">بوابة الطالب</button>
     </div>
 
-    <!-- قسم بوابة المعلم -->
-    <div id="teacherPortalBox" style="text-align:center;">
-      <div class="brand-logo" style="margin:0 auto 14px; width:60px; height:60px; font-size:26px;">ان</div>
-      <h2 style="margin:0 0 8px;">دخول أعضاء هيئة التدريس</h2>
-      <p style="color:var(--muted); font-size:14px; margin-bottom:20px;">
-        سجّل الدخول مباشرة لإدارة مقرراتك، استيراد قوائم الطلاب، وعرض باركود الحضور الديناميكي
-      </p>
-      <div id="loginErrorBox" class="alert alert-danger hidden" style="text-align:right;"></div>
-      <button type="button" class="btn btn-primary" id="btnGoogleLogin" onclick="window.appGoogleLogin && window.appGoogleLogin()" style="width:100%; justify-content:center; padding:12px;">
-        الدخول باستخدام حساب جوجل (Google)
+    <!-- قسم بوابة المعلم (مثل منصة إتقان: جوجل + إيميل وباسورد + نسيان كلمة السر) -->
+    <div id="teacherPortalBox">
+      <div style="text-align:center;">
+        <div class="brand-logo" style="margin:0 auto 12px; width:56px; height:56px; font-size:24px;">ان</div>
+        <h2 style="margin:0 0 6px;">دخول أعضاء هيئة التدريس</h2>
+        <p style="color:var(--muted); font-size:13px; margin-bottom:16px;">
+          اختر طريقة الدخول المناسبة لإدارة مقرراتك ومتابعة الحضور
+        </p>
+      </div>
+
+      <div id="loginErrorBox" class="alert alert-danger hidden"></div>
+      <div id="loginSuccessBox" class="alert alert-ok hidden"></div>
+
+      <!-- زر الدخول السريع بجوجل -->
+      <button type="button" class="btn btn-outline" id="btnGoogleLogin" onclick="appGoogleLogin()" style="width:100%; justify-content:center; padding:11px; border-color:var(--primary); color:var(--primary);">
+        المتابعة باستخدام حساب جوجل (Google)
       </button>
+
+      <div class="divider">أو باستخدام البريد الإلكتروني وكلمة المرور</div>
+
+      <!-- التبديل بين تسجيل الدخول وإنشاء حساب جديد -->
+      <div class="sub-auth-tabs" id="authModeTabs">
+        <button type="button" class="sub-auth-btn active" id="btnModeLogin" onclick="switchAuthMode('login')">تسجيل الدخول</button>
+        <button type="button" class="sub-auth-btn" id="btnModeRegister" onclick="switchAuthMode('register')">إنشاء حساب جديد</button>
+      </div>
+
+      <!-- نموذج تسجيل الدخول بالبريد وكلمة المرور -->
+      <div id="emailLoginForm">
+        <label>البريد الإلكتروني</label>
+        <input type="email" id="loginEmail" placeholder="example@domain.com" dir="ltr" style="text-align:right;" />
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label>كلمة المرور</label>
+          <button type="button" class="link-btn" onclick="switchAuthMode('reset')">نسيت كلمة السر؟</button>
+        </div>
+        <input type="password" id="loginPassword" placeholder="••••••••" dir="ltr" style="text-align:right;" />
+        <button type="button" class="btn btn-primary" id="btnEmailLogin" onclick="appEmailLogin()" style="width:100%; justify-content:center; padding:12px;">
+          متابعة وتسجيل الدخول
+        </button>
+      </div>
+
+      <!-- نموذج إنشاء حساب معلم جديد -->
+      <div id="emailRegisterForm" class="hidden">
+        <label>الاسم الكامل (كما سيظهر للطلاب في التقارير)</label>
+        <input type="text" id="regName" placeholder="مثال: د. الباهي عبدالرحمن" />
+        <label>البريد الإلكتروني</label>
+        <input type="email" id="regEmail" placeholder="example@domain.com" dir="ltr" style="text-align:right;" />
+        <label>كلمة المرور (6 أحرف أو أرقام على الأقل)</label>
+        <input type="password" id="regPassword" placeholder="••••••••" dir="ltr" style="text-align:right;" />
+        <button type="button" class="btn btn-accent" id="btnEmailRegister" onclick="appEmailRegister()" style="width:100%; justify-content:center; padding:12px;">
+          إنشاء الحساب والمتابعة فوراً
+        </button>
+      </div>
+
+      <!-- نموذج استعادة وتغيير كلمة السر عند نسيانها -->
+      <div id="passwordResetForm" class="hidden">
+        <h4 style="margin:0 0 8px; color:var(--primary);">استعادة وتغيير كلمة المرور</h4>
+        <p style="font-size:13px; color:var(--muted); margin-top:0;">
+          أدخل بريدك الإلكتروني المسجل وسنرسل لك رابطاً مباشراً لتعيين كلمة مرور جديدة.
+        </p>
+        <label>البريد الإلكتروني</label>
+        <input type="email" id="resetEmail" placeholder="example@domain.com" dir="ltr" style="text-align:right;" />
+        <button type="button" class="btn btn-primary" id="btnSendReset" onclick="appSendPasswordReset()" style="width:100%; justify-content:center; padding:11px; margin-bottom:10px;">
+          إرسال رابط تغيير كلمة السر
+        </button>
+        <div style="text-align:center;">
+          <button type="button" class="link-btn" onclick="switchAuthMode('login')">← العودة لتسجيل الدخول</button>
+        </div>
+      </div>
     </div>
 
     <!-- قسم بوابة الطالب -->
@@ -210,7 +288,7 @@
 
       <div id="fileImportBox" class="hidden">
         <label>اختر ملف الكشف (.xlsx, .xls, .csv, .docx, .pdf)</label>
-        <input type="file" id="rosterFile" accept=".xlsx,.xls,.csv,.docx,.pdf" onchange="window.appHandleFileUpload && window.appHandleFileUpload(event)" />
+        <input type="file" id="rosterFile" accept=".xlsx,.xls,.csv,.docx,.pdf" onchange="appHandleFileUpload(event)" />
         <div id="parsedPreview" class="alert alert-info hidden"></div>
       </div>
 
@@ -219,12 +297,12 @@
         <select id="copySourceCourse"></select>
       </div>
 
-      <button type="button" class="btn btn-primary" id="btnCreateCourse" onclick="window.appCreateCourse && window.appCreateCourse()">حفظ وإنشاء المقرر</button>
+      <button type="button" class="btn btn-primary" id="btnCreateCourse" onclick="appCreateCourse()">حفظ وإنشاء المقرر</button>
     </div>
 
     <!-- شاشة إدارة المقرر والباركود -->
     <div id="secCourseManage" class="hidden">
-      <button type="button" class="btn btn-outline btn-sm" onclick="window.appBackCourses && window.appBackCourses()" style="margin-bottom:14px;">← العودة للمقررات</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="appBackCourses()" style="margin-bottom:14px;">← العودة للمقررات</button>
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
           <div>
@@ -233,14 +311,14 @@
             <span id="mCourseMeta" style="color:var(--muted); font-size:13px;"></span>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-accent" id="btnStartSession" onclick="window.appStartSession && window.appStartSession()">بدء تسجيل الغياب (QR)</button>
-            <button type="button" class="btn btn-primary" onclick="window.appExportExcel && window.appExportExcel()">أرشيف Excel الشامل</button>
-            <button type="button" class="btn btn-warning" onclick="window.appExportPDF && window.appExportPDF()">كشف الإنذارات والحرمان (PDF)</button>
+            <button type="button" class="btn btn-accent" id="btnStartSession" onclick="appStartSession()">بدء تسجيل الغياب (QR)</button>
+            <button type="button" class="btn btn-primary" onclick="appExportExcel()">أرشيف Excel الشامل</button>
+            <button type="button" class="btn btn-warning" onclick="appExportPDF()">كشف الإنذارات والحرمان (PDF)</button>
           </div>
         </div>
 
         <div class="checkbox-row" style="margin-top:16px;">
-          <input type="checkbox" id="enableGpsToggle" checked onchange="window.appGpsToggle && window.appGpsToggle()" />
+          <input type="checkbox" id="enableGpsToggle" checked onchange="appGpsToggle()" />
           <div>
             <label for="enableGpsToggle" style="font-weight:700; cursor:pointer;">تفعيل التحديد الجغرافي التلقائي (GPS) للجلسة</label>
             <div style="font-size:12px; color:var(--muted);">عند التفعيل يُلزم الطالب بالتواجد داخل نطاق القاعة؛ وعند الإلغاء يعتمد التسجيل على الباركود المتجدد وبصمة الهاتف فقط.</div>
@@ -259,13 +337,13 @@
               <p id="gpsStatus" style="font-size:13px; color:var(--accent); font-weight:700;">جاري تهيئة الجلسة...</p>
               <div id="radiusControlBox">
                 <label>توسيع النطاق الجغرافي يدوياً: <strong id="radiusVal">30</strong> متر</label>
-                <input type="range" id="radiusSlider" min="15" max="250" step="5" value="30" oninput="window.appUpdateRadius && window.appUpdateRadius(this.value)" style="width:100%; margin-bottom:14px;" />
+                <input type="range" id="radiusSlider" min="15" max="250" step="5" value="30" oninput="appUpdateRadius(this.value)" style="width:100%; margin-bottom:14px;" />
               </div>
               <div style="background:#f8fafc; padding:12px; border-radius:8px; margin-bottom:14px;">
                 <span>الحضور المسجل في هذه المحاضرة: </span>
                 <strong id="liveCount" style="font-size:22px; color:var(--primary);">0</strong> طالب
               </div>
-              <button type="button" class="btn btn-danger" onclick="window.appStopSession && window.appStopSession(false)">إغلاق جلسة الغياب نهائياً</button>
+              <button type="button" class="btn btn-danger" onclick="appStopSession(false)">إغلاق جلسة الغياب نهائياً</button>
             </div>
           </div>
         </div>
@@ -310,7 +388,7 @@
         </div>
         <label>إشعار إداري عام يظهر لجميع الدكاترة (اتركه فارغاً للإخفاء)</label>
         <input type="text" id="rootGlobalNotice" placeholder="مثال: يرجى تحميل أرشيف المقررات قبل نهاية الأسبوع..." />
-        <button type="button" class="btn btn-primary" onclick="window.appSaveRoot && window.appSaveRoot()">حفظ الإعدادات العامة</button>
+        <button type="button" class="btn btn-primary" onclick="appSaveRoot()">حفظ الإعدادات العامة</button>
       </div>
 
       <div class="card">
@@ -364,7 +442,7 @@
         <label>الاسم الكامل (للتسجيل في القائمة المفتوحة)</label>
         <input type="text" id="stNameInput" placeholder="اكتب اسمك الرباعي" />
       </div>
-      <button type="button" class="btn btn-accent" id="btnSubmitStudent" onclick="window.appSubmitStudent && window.appSubmitStudent()" style="width:100%; justify-content:center; padding:12px;">
+      <button type="button" class="btn btn-accent" id="btnSubmitStudent" onclick="appSubmitStudent()" style="width:100%; justify-content:center; padding:12px;">
         تأكيد تسجيل الحضور
       </button>
     </div>
@@ -372,12 +450,12 @@
 </div>
 
 <footer>
-  جميع الحقوق محفوظة © 2026 منصة <strong>انتظام | ENTEZAM</strong> — تصميم وتطوير: <strong>الباهي عبدالرحمن محمد</strong>
+  جميع الحقوق محفوظة &copy; 2026 منصة <strong>انتظام | ENTEZAM</strong> — تصميم وتطوير: <strong>الباهي عبدالرحمن محمد</strong>
 </footer>
 
-<!-- سكربت الواجهة الأساسي الفوري (يعمل دائماً حتى قبل تحميل Firebase) -->
+<!-- سكربت الواجهة الفوري -->
 <script>
-  let html5QrScanner = null;
+  var html5QrScanner = null;
 
   function switchPortal(portal) {
     document.getElementById('btnSwitchTeacher').classList.toggle('active', portal === 'teacher');
@@ -385,6 +463,17 @@
     document.getElementById('teacherPortalBox').classList.toggle('hidden', portal !== 'teacher');
     document.getElementById('studentPortalBox').classList.toggle('hidden', portal !== 'student');
     if (portal === 'teacher') stopCameraScanner();
+  }
+
+  function switchAuthMode(mode) {
+    document.getElementById('loginErrorBox').classList.add('hidden');
+    document.getElementById('loginSuccessBox').classList.add('hidden');
+    document.getElementById('emailLoginForm').classList.toggle('hidden', mode !== 'login');
+    document.getElementById('emailRegisterForm').classList.toggle('hidden', mode !== 'register');
+    document.getElementById('passwordResetForm').classList.toggle('hidden', mode !== 'reset');
+    document.getElementById('authModeTabs').classList.toggle('hidden', mode === 'reset');
+    document.getElementById('btnModeLogin').classList.toggle('active', mode === 'login');
+    document.getElementById('btnModeRegister').classList.toggle('active', mode === 'register');
   }
 
   function switchTab(tab) {
@@ -448,12 +537,54 @@
     document.getElementById('btnStartCameraScan').classList.remove('hidden');
     document.getElementById('btnStopCameraScan').classList.add('hidden');
   }
+
+  // دوال وسيطة تضمن استجابة الأزرار فوراً أو إظهار تنبيه واضح
+  function appGoogleLogin() {
+    if (!window._fbReady) return alert("جاري الاتصال بالخادم، انتظر ثانية ثم اضغط مرة أخرى.");
+    window._fbGoogleLogin();
+  }
+  function appEmailLogin() {
+    if (!window._fbReady) return alert("جاري الاتصال بالخادم، انتظر ثانية ثم اضغط مرة أخرى.");
+    window._fbEmailLogin();
+  }
+  function appEmailRegister() {
+    if (!window._fbReady) return alert("جاري الاتصال بالخادم، انتظر ثانية ثم اضغط مرة أخرى.");
+    window._fbEmailRegister();
+  }
+  function appSendPasswordReset() {
+    if (!window._fbReady) return alert("جاري الاتصال بالخادم، انتظر ثانية ثم اضغط مرة أخرى.");
+    window._fbSendPasswordReset();
+  }
+  function appLogout() { if (window._fbLogout) window._fbLogout(); }
+  function appCreateCourse() { if (window._fbCreateCourse) window._fbCreateCourse(); }
+  function appBackCourses() { if (window._fbBackCourses) window._fbBackCourses(); }
+  function appStartSession() { if (window._fbStartSession) window._fbStartSession(); }
+  function appStopSession(s) { if (window._fbStopSession) window._fbStopSession(s); }
+  function appGpsToggle() { if (window._fbGpsToggle) window._fbGpsToggle(); }
+  function appUpdateRadius(v) { if (window._fbUpdateRadius) window._fbUpdateRadius(v); }
+  function appExportExcel() { if (window._fbExportExcel) window._fbExportExcel(); }
+  function appExportPDF() { if (window._fbExportPDF) window._fbExportPDF(); }
+  function appSaveRoot() { if (window._fbSaveRoot) window._fbSaveRoot(); }
+  function appSubmitStudent() { if (window._fbSubmitStudent) window._fbSubmitStudent(); }
+  function appHandleFileUpload(e) { if (window._fbHandleFileUpload) window._fbHandleFileUpload(e); }
 </script>
 
-<!-- سكربت Firebase والمنطق السحابي -->
+<!-- سكربت Firebase السحابي -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getAuth,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signInWithRedirect,
+    getRedirectResult,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    updateProfile,
+    sendPasswordResetEmail,
+    signOut,
+    onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import { getDatabase, ref, set, get, update, remove, onValue, push, off, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const firebaseConfig = {
@@ -476,6 +607,7 @@
     db = getDatabase(app);
     provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
+    window._fbReady = true;
   } catch (initErr) {
     const b = document.getElementById('globalErrorBanner');
     b.textContent = "خطأ في الاتصال بخادم Firebase: " + initErr.message;
@@ -491,37 +623,125 @@
   let countdownTimer = null;
   let parsedStudentsBuffer = [];
   let cachedDoctors = {};
+  let pendingRegisterName = "";
   let sysSettings = { defaultRadius: 30, absenceLimit: 25, retentionDays: 150, notice: "" };
 
   function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
+    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   }
 
-  window.appGoogleLogin = async () => {
+  function showAuthError(msg) {
     const errBox = document.getElementById('loginErrorBox');
-    errBox.classList.add('hidden');
+    document.getElementById('loginSuccessBox').classList.add('hidden');
+    errBox.textContent = msg;
+    errBox.classList.remove('hidden');
+  }
+
+  function showAuthSuccess(msg) {
+    const okBox = document.getElementById('loginSuccessBox');
+    document.getElementById('loginErrorBox').classList.add('hidden');
+    okBox.textContent = msg;
+    okBox.classList.remove('hidden');
+  }
+
+  function translateFirebaseAuthError(e) {
+    switch (e.code) {
+      case 'auth/invalid-email':
+        return "صيغة البريد الإلكتروني غير صحيحة.";
+      case 'auth/user-not-found':
+      case 'auth/wrong-password':
+      case 'auth/invalid-credential':
+        return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+      case 'auth/email-already-in-use':
+        return "هذا البريد الإلكتروني مسجل مسبقاً. اختر تبويب (تسجيل الدخول) أو استعد كلمة السر.";
+      case 'auth/weak-password':
+        return "كلمة المرور ضعيفة؛ يجب أن تتكون من 6 أحرف على الأقل.";
+      case 'auth/operation-not-allowed':
+        return "يرجى تفعيل خيار (Email/Password) من Firebase Console -> Authentication -> Sign-in method.";
+      case 'auth/too-many-requests':
+        return "تم إرسال محاولات كثيرة متتالية. انتظر قليلاً ثم أعد المحاولة.";
+      case 'auth/unauthorized-domain':
+        return "يجب إضافة النطاق bahyabdo.github.io في Firebase Console -> Authentication -> Settings -> Authorized domains.";
+      default:
+        return "تعذر إتمام العملية: " + e.message;
+    }
+  }
+
+  // 1. الدخول بجوجل
+  window._fbGoogleLogin = async () => {
+    document.getElementById('loginErrorBox').classList.add('hidden');
     try {
       await signInWithPopup(auth, provider);
     } catch (e) {
       if (e.code === 'auth/popup-blocked') {
         await signInWithRedirect(auth, provider);
-      } else if (e.code === 'auth/unauthorized-domain') {
-        errBox.textContent = "خطأ إعدادات Firebase: يجب إضافة النطاق bahyabdo.github.io في Firebase Console -> Authentication -> Settings -> Authorized domains.";
-        errBox.classList.remove('hidden');
-      } else if (e.code === 'auth/operation-not-allowed') {
-        errBox.textContent = "خطأ إعدادات Firebase: يجب تفعيل خيار Google في Firebase Console -> Authentication -> Sign-in method.";
-        errBox.classList.remove('hidden');
       } else {
-        errBox.textContent = "تعذر تسجيل الدخول: " + e.message;
-        errBox.classList.remove('hidden');
+        showAuthError(translateFirebaseAuthError(e));
       }
+    }
+  };
+
+  // 2. تسجيل الدخول بالبريد وكلمة المرور
+  window._fbEmailLogin = async () => {
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass = document.getElementById('loginPassword').value;
+    if (!email || !pass) return showAuthError("يرجى إدخال البريد الإلكتروني وكلمة المرور.");
+
+    const btn = document.getElementById('btnEmailLogin');
+    btn.disabled = true;
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+    } catch (e) {
+      showAuthError(translateFirebaseAuthError(e));
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  // 3. إنشاء حساب جديد بالبريد وكلمة المرور
+  window._fbEmailRegister = async () => {
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const pass = document.getElementById('regPassword').value;
+    if (!name) return showAuthError("يرجى إدخال الاسم الكامل.");
+    if (!email || !pass) return showAuthError("يرجى إدخال البريد الإلكتروني وكلمة المرور.");
+    if (pass.length < 6) return showAuthError("كلمة المرور يجب أن تكون 6 أحرف على الأقل.");
+
+    const btn = document.getElementById('btnEmailRegister');
+    btn.disabled = true;
+    pendingRegisterName = name;
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email, pass);
+      await updateProfile(cred.user, { displayName: name });
+    } catch (e) {
+      pendingRegisterName = "";
+      showAuthError(translateFirebaseAuthError(e));
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  // 4. إرسال رابط تغيير كلمة السر عند نسيانها
+  window._fbSendPasswordReset = async () => {
+    const email = document.getElementById('resetEmail').value.trim();
+    if (!email) return showAuthError("يرجى كتابة بريدك الإلكتروني أولاً.");
+
+    const btn = document.getElementById('btnSendReset');
+    btn.disabled = true;
+    try {
+      await sendPasswordResetEmail(auth, email);
+      showAuthSuccess("تم إرسال رابط تغيير كلمة السر إلى بريدك الإلكتروني (" + email + "). افتح الرسالة (تحقق من البريد غير الهام Spam أيضاً) لتعيين كلمة مرور جديدة.");
+    } catch (e) {
+      showAuthError(translateFirebaseAuthError(e));
+    } finally {
+      btn.disabled = false;
     }
   };
 
   getRedirectResult(auth).catch(() => {});
 
-  window.appLogout = () => {
-    if (activeSessionId) window.appStopSession(true);
+  window._fbLogout = () => {
+    if (activeSessionId) window._fbStopSession(true);
     signOut(auth);
   };
 
@@ -561,9 +781,10 @@
         return;
       }
       currentUser = user;
+      const displayName = user.displayName || pendingRegisterName || user.email.split('@')[0];
       document.getElementById('landingView').classList.add('hidden');
       document.getElementById('userControls').classList.remove('hidden');
-      document.getElementById('userNameDisplay').textContent = user.displayName;
+      document.getElementById('userNameDisplay').textContent = displayName;
 
       const isRoot = user.email.toLowerCase() === ROOT_EMAIL.toLowerCase();
       const docRef = ref(db, `doctors/${user.uid}`);
@@ -571,7 +792,7 @@
 
       if (!snap.exists()) {
         await set(docRef, {
-          name: user.displayName,
+          name: displayName,
           email: user.email,
           approved: true,
           seenByRoot: isRoot ? true : false,
@@ -594,10 +815,10 @@
     });
   }
 
-  window.appBackCourses = () => {
+  window._fbBackCourses = () => {
     if (activeSessionId) {
       if (!confirm("يوجد جلسة غياب مفتوحة حالياً، هل تريد إغلاقها والعودة للمقررات؟")) return;
-      window.appStopSession(true);
+      window._fbStopSession(true);
     }
     switchTab('courses');
   };
@@ -685,7 +906,7 @@
     });
   };
 
-  window.appHandleFileUpload = async (e) => {
+  window._fbHandleFileUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
     parsedStudentsBuffer = [];
@@ -750,7 +971,7 @@
     return `ENT-${result.snapshot.val()}`;
   }
 
-  window.appCreateCourse = async () => {
+  window._fbCreateCourse = async () => {
     const name = document.getElementById('cName').value.trim();
     const code = document.getElementById('cCode').value.trim();
     const level = document.getElementById('cLevel').value.trim();
@@ -779,7 +1000,7 @@
         courseNumber: autoCourseNumber,
         name, code, level,
         doctorId: currentUser.uid,
-        doctorName: currentUser.displayName,
+        doctorName: currentUser.displayName || currentUser.email.split('@')[0],
         openEnrollment: mode === 'open',
         createdAt: Date.now(),
         expiresAt: Date.now() + retentionMs,
@@ -812,7 +1033,7 @@
     renderCourseAttendanceTable(cid);
   };
 
-  window.appGpsToggle = async () => {
+  window._fbGpsToggle = async () => {
     const useGps = document.getElementById('enableGpsToggle').checked;
     document.getElementById('radiusControlBox').classList.toggle('hidden', !useGps);
 
@@ -839,7 +1060,7 @@
     }
   };
 
-  window.appStartSession = () => {
+  window._fbStartSession = () => {
     const useGps = document.getElementById('enableGpsToggle').checked;
     const btnStart = document.getElementById('btnStartSession');
     btnStart.disabled = true;
@@ -922,14 +1143,14 @@
     new QRCode(qrDiv, { text: scanUrl, width: 220, height: 220 });
   }
 
-  window.appUpdateRadius = async (val) => {
+  window._fbUpdateRadius = async (val) => {
     document.getElementById('radiusVal').textContent = val;
     if (activeSessionId) {
       await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), { radius: Number(val) });
     }
   };
 
-  window.appStopSession = async (silent = false) => {
+  window._fbStopSession = async (silent = false) => {
     clearInterval(qrTimer);
     clearInterval(countdownTimer);
     if (activeAttendeesRef) {
@@ -996,7 +1217,7 @@
     alert("تم تسجيل حضور الطالب يدوياً.");
   };
 
-  window.appExportExcel = async () => {
+  window._fbExportExcel = async () => {
     const course = currentCourses[activeCourseId];
     const sessionsSnap = await get(ref(db, `sessions/${activeCourseId}`));
     const sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
@@ -1046,7 +1267,7 @@
     XLSX.writeFile(wb, `أرشيف_انتظام_${course.courseNumber || course.code}.xlsx`);
   };
 
-  window.appExportPDF = async () => {
+  window._fbExportPDF = async () => {
     const course = currentCourses[activeCourseId];
     const sessionsSnap = await get(ref(db, `sessions/${activeCourseId}`));
     const sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
@@ -1185,7 +1406,7 @@
     }
   }
 
-  window.appSubmitStudent = async () => {
+  window._fbSubmitStudent = async () => {
     const code = document.getElementById('stCodeInput').value.trim();
     const stName = document.getElementById('stNameInput').value.trim();
     if (!code) return alert("يرجى إدخال الكود الجامعي.");
@@ -1343,7 +1564,7 @@
     await remove(ref(db, `sessions/${cid}`));
   };
 
-  window.appSaveRoot = async () => {
+  window._fbSaveRoot = async () => {
     await set(ref(db, 'system_settings'), {
       defaultRadius: Number(document.getElementById('rootDefaultRadius').value),
       absenceLimit: Number(document.getElementById('rootAbsenceLimit').value),

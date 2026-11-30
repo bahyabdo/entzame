@@ -8,12 +8,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
   
-  <!-- مكتبات Firebase الفورية (Compat SDK) -->
+  <!-- مكتبات Firebase -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
-  <!-- مكتبات الباركود وتصدير/استيراد الملفات -->
+  <!-- مكتبات الباركود والملفات -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -522,7 +522,9 @@
   let sysSettings = { defaultRadius: 30, absenceLimit: 25, retentionDays: 150, notice: "" };
 
   function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
+    return String(str || '').replace(/[&<>"']/g, function(m) {
+      return { '&':'&', '<':'<', '>':'>', '"':'"', "'":''' }[m];
+    });
   }
 
   function switchPortal(portal) {
@@ -545,12 +547,12 @@
   }
 
   function switchTab(tab) {
-    ['secCourses', 'secNewCourse', 'secCourseManage', 'secRoot'].forEach(id => {
-      const el = document.getElementById(id);
+    ['secCourses', 'secNewCourse', 'secCourseManage', 'secRoot'].forEach(function(id) {
+      var el = document.getElementById(id);
       if (el) el.classList.add('hidden');
     });
-    ['tabCourses', 'tabNewCourse', 'tabRoot'].forEach(id => {
-      const el = document.getElementById(id);
+    ['tabCourses', 'tabNewCourse', 'tabRoot'].forEach(function(id) {
+      var el = document.getElementById(id);
       if (el) el.classList.remove('active');
     });
     if (tab === 'courses') {
@@ -568,7 +570,7 @@
   }
 
   function toggleImportSource() {
-    const mode = document.getElementById('importMode').value;
+    var mode = document.getElementById('importMode').value;
     document.getElementById('fileImportBox').classList.toggle('hidden', mode !== 'file');
     document.getElementById('copyImportBox').classList.toggle('hidden', mode !== 'copy');
   }
@@ -584,7 +586,7 @@
       await html5QrScanner.start(
         { facingMode: "environment" },
         { fps: 10, qrbox: { width: 220, height: 220 } },
-        (decodedText) => {
+        function(decodedText) {
           stopCameraScanner();
           window.location.href = decodedText;
         }
@@ -598,7 +600,7 @@
 
   function stopCameraScanner() {
     if (html5QrScanner) {
-      html5QrScanner.stop().catch(() => {});
+      html5QrScanner.stop().catch(function() {});
       html5QrScanner = null;
     }
     document.getElementById('btnStartCameraScan').classList.remove('hidden');
@@ -606,14 +608,14 @@
   }
 
   function showAuthError(msg) {
-    const errBox = document.getElementById('loginErrorBox');
+    var errBox = document.getElementById('loginErrorBox');
     document.getElementById('loginSuccessBox').classList.add('hidden');
     errBox.textContent = msg;
     errBox.classList.remove('hidden');
   }
 
   function showAuthSuccess(msg) {
-    const okBox = document.getElementById('loginSuccessBox');
+    var okBox = document.getElementById('loginSuccessBox');
     document.getElementById('loginErrorBox').classList.add('hidden');
     okBox.textContent = msg;
     okBox.classList.remove('hidden');
@@ -658,11 +660,11 @@
 
   async function appEmailLogin() {
     if (!auth) return alert("الخادم غير متصل. حدّث الصفحة.");
-    const email = document.getElementById('loginEmail').value.trim();
-    const pass = document.getElementById('loginPassword').value;
+    var email = document.getElementById('loginEmail').value.trim();
+    var pass = document.getElementById('loginPassword').value;
     if (!email || !pass) return showAuthError("يرجى إدخال البريد الإلكتروني وكلمة المرور.");
 
-    const btn = document.getElementById('btnEmailLogin');
+    var btn = document.getElementById('btnEmailLogin');
     btn.disabled = true;
     try {
       await auth.signInWithEmailAndPassword(email, pass);
@@ -675,18 +677,18 @@
 
   async function appEmailRegister() {
     if (!auth) return alert("الخادم غير متصل. حدّث الصفحة.");
-    const name = document.getElementById('regName').value.trim();
-    const email = document.getElementById('regEmail').value.trim();
-    const pass = document.getElementById('regPassword').value;
+    var name = document.getElementById('regName').value.trim();
+    var email = document.getElementById('regEmail').value.trim();
+    var pass = document.getElementById('regPassword').value;
     if (!name) return showAuthError("يرجى إدخال الاسم الكامل.");
     if (!email || !pass) return showAuthError("يرجى إدخال البريد الإلكتروني وكلمة المرور.");
     if (pass.length < 6) return showAuthError("كلمة المرور يجب أن تكون 6 أحرف على الأقل.");
 
-    const btn = document.getElementById('btnEmailRegister');
+    var btn = document.getElementById('btnEmailRegister');
     btn.disabled = true;
     pendingRegisterName = name;
     try {
-      const cred = await auth.createUserWithEmailAndPassword(email, pass);
+      var cred = await auth.createUserWithEmailAndPassword(email, pass);
       await cred.user.updateProfile({ displayName: name });
     } catch (e) {
       pendingRegisterName = "";
@@ -698,10 +700,10 @@
 
   async function appSendPasswordReset() {
     if (!auth) return alert("الخادم غير متصل. حدّث الصفحة.");
-    const email = document.getElementById('resetEmail').value.trim();
+    var email = document.getElementById('resetEmail').value.trim();
     if (!email) return showAuthError("يرجى كتابة بريدك الإلكتروني أولاً.");
 
-    const btn = document.getElementById('btnSendReset');
+    var btn = document.getElementById('btnSendReset');
     btn.disabled = true;
     try {
       await auth.sendPasswordResetEmail(email);
@@ -719,17 +721,17 @@
   }
 
   if (auth && db) {
-    auth.getRedirectResult().catch(() => {});
+    auth.getRedirectResult().catch(function() {});
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const scanCourseId = urlParams.get('c');
-    const scanSessionId = urlParams.get('s');
-    const scanToken = urlParams.get('t');
+    var urlParams = new URLSearchParams(window.location.search);
+    var scanCourseId = urlParams.get('c');
+    var scanSessionId = urlParams.get('s');
+    var scanToken = urlParams.get('t');
 
-    db.ref('system_settings').on('value', (snap) => {
+    db.ref('system_settings').on('value', function(snap) {
       if (snap.exists()) {
-        sysSettings = { ...sysSettings, ...snap.val() };
-        const banner = document.getElementById('globalNoticeBanner');
+        sysSettings = Object.assign({}, sysSettings, snap.val());
+        var banner = document.getElementById('globalNoticeBanner');
         if (sysSettings.notice) {
           banner.textContent = "تنبيه إداري: " + sysSettings.notice;
           banner.classList.remove('hidden');
@@ -748,7 +750,7 @@
       document.getElementById('studentView').classList.remove('hidden');
       initStudentCheckIn(scanCourseId, scanSessionId, scanToken);
     } else {
-      auth.onAuthStateChanged(async (user) => {
+      auth.onAuthStateChanged(async function(user) {
         if (!user) {
           document.getElementById('landingView').classList.remove('hidden');
           document.getElementById('dashboardView').classList.add('hidden');
@@ -757,14 +759,14 @@
           return;
         }
         currentUser = user;
-        const displayName = user.displayName || pendingRegisterName || user.email.split('@')[0];
+        var displayName = user.displayName || pendingRegisterName || user.email.split('@')[0];
         document.getElementById('landingView').classList.add('hidden');
         document.getElementById('userControls').classList.remove('hidden');
         document.getElementById('userNameDisplay').textContent = displayName;
 
-        const isRoot = user.email.toLowerCase() === ROOT_EMAIL.toLowerCase();
-        const docRef = db.ref(`doctors/${user.uid}`);
-        const snap = await docRef.once('value');
+        var isRoot = user.email.toLowerCase() === ROOT_EMAIL.toLowerCase();
+        var docRef = db.ref('doctors/' + user.uid);
+        var snap = await docRef.once('value');
 
         if (!snap.exists()) {
           await docRef.set({
@@ -776,7 +778,7 @@
           });
         }
 
-        const docData = (await docRef.once('value')).val();
+        var docData = (await docRef.once('value')).val();
         if (docData && docData.approved === false && !isRoot) {
           document.getElementById('suspendedView').classList.remove('hidden');
           return;
@@ -801,71 +803,71 @@
   }
 
   function loadDoctorCourses(isRoot) {
-    db.ref('courses').on('value', async (snap) => {
-      const container = document.getElementById('coursesList');
-      const rootCoursesTbody = document.getElementById('rootCoursesTable');
+    db.ref('courses').on('value', async function(snap) {
+      var container = document.getElementById('coursesList');
+      var rootCoursesTbody = document.getElementById('rootCoursesTable');
       container.innerHTML = '';
       if (rootCoursesTbody) rootCoursesTbody.innerHTML = '';
       currentCourses = {};
-      const now = Date.now();
-      const retentionMs = (sysSettings.retentionDays || 150) * 24 * 60 * 60 * 1000;
+      var now = Date.now();
+      var retentionMs = (sysSettings.retentionDays || 150) * 24 * 60 * 60 * 1000;
 
       if (!snap.exists()) {
         container.innerHTML = '<p style="color:var(--muted);">لا توجد مقررات مسجلة بعد. اضغط على "+ إضافة مقرر جديد".</p>';
         return;
       }
 
-      const allCourses = snap.val();
-      let hasMyCourses = false;
+      var allCourses = snap.val();
+      var hasMyCourses = false;
 
-      for (const [cid, c] of Object.entries(allCourses)) {
-        const expiresAt = c.expiresAt || (c.createdAt + retentionMs);
-        const daysLeft = Math.ceil((expiresAt - now) / (1000 * 60 * 60 * 24));
-        const studentCount = c.students ? Object.keys(c.students).length : 0;
-        const autoNum = c.courseNumber || 'ENT-1000';
+      for (var cid in allCourses) {
+        if (!Object.prototype.hasOwnProperty.call(allCourses, cid)) continue;
+        var c = allCourses[cid];
+        var expiresAt = c.expiresAt || (c.createdAt + retentionMs);
+        var daysLeft = Math.ceil((expiresAt - now) / (1000 * 60 * 60 * 24));
+        var studentCount = c.students ? Object.keys(c.students).length : 0;
+        var autoNum = c.courseNumber || 'ENT-1000';
 
         if (now > expiresAt && (c.doctorId === currentUser.uid || isRoot)) {
-          await db.ref(`courses/${cid}`).remove();
-          await db.ref(`sessions/${cid}`).remove();
+          await db.ref('courses/' + cid).remove();
+          await db.ref('sessions/' + cid).remove();
           continue;
         }
 
         if (isRoot && rootCoursesTbody) {
-          rootCoursesTbody.innerHTML += `
-            <tr>
-              <td><span class="badge badge-info">${escapeHtml(autoNum)}</span></td>
-              <td>${escapeHtml(c.name)} ${c.code ? `(${escapeHtml(c.code)})` : ''}</td>
-              <td>${escapeHtml(c.doctorName)}</td>
-              <td>${studentCount}</td>
-              <td>${daysLeft} يوم</td>
-              <td>
-                <button type="button" class="btn btn-outline btn-sm" onclick="extendCourseRetention('${cid}', ${expiresAt})">+60 يوم</button>
-                <button type="button" class="btn btn-danger btn-sm" onclick="deleteCourseAdmin('${cid}')">حذف</button>
-              </td>
-            </tr>
-          `;
+          rootCoursesTbody.innerHTML +=
+            '<tr>' +
+              '<td><span class="badge badge-info">' + escapeHtml(autoNum) + '</span></td>' +
+              '<td>' + escapeHtml(c.name) + (c.code ? ' (' + escapeHtml(c.code) + ')' : '') + '</td>' +
+              '<td>' + escapeHtml(c.doctorName) + '</td>' +
+              '<td>' + studentCount + '</td>' +
+              '<td>' + daysLeft + ' يوم</td>' +
+              '<td>' +
+                '<button type="button" class="btn btn-outline btn-sm" onclick="extendCourseRetention(\'' + cid + '\', ' + expiresAt + ')">+60 يوم</button> ' +
+                '<button type="button" class="btn btn-danger btn-sm" onclick="deleteCourseAdmin(\'' + cid + '\')">حذف</button>' +
+              '</td>' +
+            '</tr>';
         }
 
         if (c.doctorId !== currentUser.uid) continue;
         hasMyCourses = true;
         currentCourses[cid] = c;
 
-        const warnHtml = daysLeft <= 15
-          ? `<div class="badge badge-danger" style="margin-bottom:10px; display:inline-block;">تنبيه: سيُحذف تلقائياً خلال ${daysLeft} يوم</div>`
-          : `<div style="font-size:12px; color:var(--muted); margin-bottom:10px;">متبقي ${daysLeft} يوم على الأرشفة التلقائية</div>`;
+        var warnHtml = daysLeft <= 15
+          ? '<div class="badge badge-danger" style="margin-bottom:10px; display:inline-block;">تنبيه: سيُحذف تلقائياً خلال ' + daysLeft + ' يوم</div>'
+          : '<div style="font-size:12px; color:var(--muted); margin-bottom:10px;">متبقي ' + daysLeft + ' يوم على الأرشفة التلقائية</div>';
 
-        const card = document.createElement('div');
+        var card = document.createElement('div');
         card.className = 'card';
-        card.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <span class="badge badge-info">رقم المقرر: ${escapeHtml(autoNum)}</span>
-          </div>
-          ${warnHtml}
-          <h3 style="margin:0 0 6px;">${escapeHtml(c.name)}</h3>
-          <p style="color:var(--muted); font-size:13px; margin:0 0 12px;">${c.code ? escapeHtml(c.code) + ' | ' : ''}${escapeHtml(c.level)}</p>
-          <p style="font-size:13px; font-weight:700;">الطلاب المسجلون: ${studentCount} طالب</p>
-          <button type="button" class="btn btn-primary btn-sm" onclick="openCourseManage('${cid}')">إدارة المقرر والغياب</button>
-        `;
+        card.innerHTML =
+          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
+            '<span class="badge badge-info">رقم المقرر: ' + escapeHtml(autoNum) + '</span>' +
+          '</div>' +
+          warnHtml +
+          '<h3 style="margin:0 0 6px;">' + escapeHtml(c.name) + '</h3>' +
+          '<p style="color:var(--muted); font-size:13px; margin:0 0 12px;">' + (c.code ? escapeHtml(c.code) + ' | ' : '') + escapeHtml(c.level) + '</p>' +
+          '<p style="font-size:13px; font-weight:700;">الطلاب المسجلون: ' + studentCount + ' طالب</p>' +
+          '<button type="button" class="btn btn-primary btn-sm" onclick="openCourseManage(\'' + cid + '\')">إدارة المقرر والغياب</button>';
         container.appendChild(card);
       }
 
@@ -876,28 +878,31 @@
   }
 
   function appPopulateCopy() {
-    const sel = document.getElementById('copySourceCourse');
+    var sel = document.getElementById('copySourceCourse');
     sel.innerHTML = '';
-    Object.entries(currentCourses).forEach(([cid, c]) => {
-      sel.innerHTML += `<option value="${cid}">${escapeHtml(c.courseNumber || '')} - ${escapeHtml(c.name)}</option>`;
-    });
+    for (var cid in currentCourses) {
+      if (Object.prototype.hasOwnProperty.call(currentCourses, cid)) {
+        var c = currentCourses[cid];
+        sel.innerHTML += '<option value="' + cid + '">' + escapeHtml(c.courseNumber || '') + ' - ' + escapeHtml(c.name) + '</option>';
+      }
+    }
   }
 
   async function appHandleFileUpload(e) {
-    const file = e.target.files[0];
+    var file = e.target.files[0];
     if (!file) return;
     parsedStudentsBuffer = [];
-    const ext = file.name.split('.').pop().toLowerCase();
+    var ext = file.name.split('.').pop().toLowerCase();
 
     try {
-      if (['xlsx', 'xls', 'csv'].includes(ext)) {
-        const data = await file.arrayBuffer();
-        const wb = XLSX.read(data);
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
-        rows.forEach(r => {
+      if (['xlsx', 'xls', 'csv'].indexOf(ext) !== -1) {
+        var data = await file.arrayBuffer();
+        var wb = XLSX.read(data);
+        var rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+        rows.forEach(function(r) {
           if (r.length >= 2) {
-            const col0 = String(r[0] || '').trim();
-            const col1 = String(r[1] || '').trim();
+            var col0 = String(r[0] || '').trim();
+            var col1 = String(r[1] || '').trim();
             if (/^\d{3,16}$/.test(col0) && col1.length >= 2) {
               parsedStudentsBuffer.push({ code: col0, name: col1 });
             } else if (/^\d{3,16}$/.test(col1) && col0.length >= 2) {
@@ -906,34 +911,34 @@
           }
         });
       } else if (ext === 'docx') {
-        const arrayBuffer = await file.arrayBuffer();
-        const res = await mammoth.extractRawText({ arrayBuffer });
+        var arrayBuffer = await file.arrayBuffer();
+        var res = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
         extractStudentsFromText(res.value);
       } else if (ext === 'pdf') {
-        const arrayBuffer = await file.arrayBuffer();
+        var pdfBuffer = await file.arrayBuffer();
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-        let fullText = '';
-        for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          const content = await page.getTextContent();
-          fullText += content.items.map(item => item.str).join(' ') + '\n';
+        var pdf = await pdfjsLib.getDocument({ data: pdfBuffer }).promise;
+        var fullText = '';
+        for (var i = 1; i <= pdf.numPages; i++) {
+          var page = await pdf.getPage(i);
+          var content = await page.getTextContent();
+          fullText += content.items.map(function(item) { return item.str; }).join(' ') + '\n';
         }
         extractStudentsFromText(fullText);
       }
 
-      const preview = document.getElementById('parsedPreview');
+      var preview = document.getElementById('parsedPreview');
       preview.classList.remove('hidden');
-      preview.textContent = `تم استخراج ${parsedStudentsBuffer.length} طالب بنجاح من الملف وجاهزون للحفظ.`;
+      preview.textContent = 'تم استخراج ' + parsedStudentsBuffer.length + ' طالب بنجاح من الملف وجاهزون للحفظ.';
     } catch (err) {
       alert("تعذر قراءة الملف: " + err.message);
     }
   }
 
   function extractStudentsFromText(text) {
-    const lines = text.split(/\r?\n/);
-    lines.forEach(line => {
-      const match = line.match(/(\d{4,16})\s+([\u0600-\u06FFa-zA-Z\s]{4,60})/);
+    var lines = text.split(/\r?\n/);
+    lines.forEach(function(line) {
+      var match = line.match(/(\d{4,16})\s+([\u0600-\u06FFa-zA-Z\s]{4,60})/);
       if (match) {
         parsedStudentsBuffer.push({ code: match[1].trim(), name: match[2].trim() });
       }
@@ -941,41 +946,43 @@
   }
 
   async function generateNextCourseNumber() {
-    const counterRef = db.ref('counters/courseSeq');
-    const result = await counterRef.transaction((currentVal) => {
+    var counterRef = db.ref('counters/courseSeq');
+    var result = await counterRef.transaction(function(currentVal) {
       return (currentVal || 1000) + 1;
     });
-    return `ENT-${result.snapshot.val()}`;
+    return 'ENT-' + result.snapshot.val();
   }
 
   async function appCreateCourse() {
-    const name = document.getElementById('cName').value.trim();
-    const code = document.getElementById('cCode').value.trim();
-    const level = document.getElementById('cLevel').value.trim();
-    const mode = document.getElementById('importMode').value;
+    var name = document.getElementById('cName').value.trim();
+    var code = document.getElementById('cCode').value.trim();
+    var level = document.getElementById('cLevel').value.trim();
+    var mode = document.getElementById('importMode').value;
 
     if (!name) return alert("يرجى إدخال اسم المقرر.");
 
-    const btn = document.getElementById('btnCreateCourse');
+    var btn = document.getElementById('btnCreateCourse');
     btn.disabled = true;
 
     try {
-      const autoCourseNumber = await generateNextCourseNumber();
-      let studentsObj = {};
+      var autoCourseNumber = await generateNextCourseNumber();
+      var studentsObj = {};
       if (mode === 'file') {
-        parsedStudentsBuffer.forEach(s => { studentsObj[s.code] = { name: s.name }; });
+        parsedStudentsBuffer.forEach(function(s) { studentsObj[s.code] = { name: s.name }; });
       } else if (mode === 'copy') {
-        const srcId = document.getElementById('copySourceCourse').value;
-        if (srcId && currentCourses[srcId]?.students) {
+        var srcId = document.getElementById('copySourceCourse').value;
+        if (srcId && currentCourses[srcId] && currentCourses[srcId].students) {
           studentsObj = JSON.parse(JSON.stringify(currentCourses[srcId].students));
         }
       }
 
-      const retentionMs = (sysSettings.retentionDays || 150) * 24 * 60 * 60 * 1000;
-      const newCourseRef = db.ref('courses').push();
+      var retentionMs = (sysSettings.retentionDays || 150) * 24 * 60 * 60 * 1000;
+      var newCourseRef = db.ref('courses').push();
       await newCourseRef.set({
         courseNumber: autoCourseNumber,
-        name, code, level,
+        name: name,
+        code: code,
+        level: level,
         doctorId: currentUser.uid,
         doctorName: currentUser.displayName || currentUser.email.split('@')[0],
         openEnrollment: mode === 'open',
@@ -989,7 +996,7 @@
       document.getElementById('cLevel').value = '';
       document.getElementById('parsedPreview').classList.add('hidden');
       parsedStudentsBuffer = [];
-      alert(`تم إنشاء المقرر بنجاح برقم تعريفي تلقائي: ${autoCourseNumber}`);
+      alert('تم إنشاء المقرر بنجاح برقم تعريفي تلقائي: ' + autoCourseNumber);
       switchTab('courses');
     } catch (err) {
       alert("حدث خطأ أثناء إنشاء المقرر: " + err.message);
@@ -1000,12 +1007,14 @@
 
   function openCourseManage(cid) {
     activeCourseId = cid;
-    ['secCourses', 'secNewCourse', 'secRoot'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    ['secCourses', 'secNewCourse', 'secRoot'].forEach(function(id) {
+      document.getElementById(id).classList.add('hidden');
+    });
     document.getElementById('secCourseManage').classList.remove('hidden');
 
-    const c = currentCourses[cid];
-    document.getElementById('mCourseAutoNum').textContent = `رقم المقرر: ${c.courseNumber || 'ENT-1000'}`;
-    document.getElementById('mCourseTitle').textContent = `${c.name} ${c.code ? `(${c.code})` : ''}`;
+    var c = currentCourses[cid];
+    document.getElementById('mCourseAutoNum').textContent = 'رقم المقرر: ' + (c.courseNumber || 'ENT-1000');
+    document.getElementById('mCourseTitle').textContent = c.name + (c.code ? ' (' + c.code + ')' : '');
     document.getElementById('mCourseMeta').textContent = c.level;
     renderCourseAttendanceTable(cid);
   }
@@ -1014,9 +1023,9 @@
     clearInterval(qrTimer);
     clearInterval(countdownTimer);
 
-    const intervalSec = Number(document.getElementById('qrIntervalSelect').value);
-    const modeTitle = document.getElementById('qrModeTitle');
-    const countdownBadge = document.getElementById('qrCountdown');
+    var intervalSec = Number(document.getElementById('qrIntervalSelect').value);
+    var modeTitle = document.getElementById('qrModeTitle');
+    var countdownBadge = document.getElementById('qrCountdown');
 
     if (initialToken) {
       renderDynamicQR(initialToken);
@@ -1029,77 +1038,78 @@
       return;
     }
 
-    modeTitle.textContent = `يتجدد الباركود تلقائياً كل ${intervalSec} ثانية لمنع التلاعب`;
+    modeTitle.textContent = 'يتجدد الباركود تلقائياً كل ' + intervalSec + ' ثانية لمنع التلاعب';
     countdownBadge.className = "badge badge-warn";
-    let secLeft = intervalSec;
-    countdownBadge.textContent = `تحديث تلقائي خلال ${secLeft} ثانية`;
+    var secLeft = intervalSec;
+    countdownBadge.textContent = 'تحديث تلقائي خلال ' + secLeft + ' ثانية';
 
-    countdownTimer = setInterval(() => {
+    countdownTimer = setInterval(function() {
       secLeft--;
       if (secLeft <= 0) secLeft = intervalSec;
-      countdownBadge.textContent = `تحديث تلقائي خلال ${secLeft} ثانية`;
+      countdownBadge.textContent = 'تحديث تلقائي خلال ' + secLeft + ' ثانية';
     }, 1000);
 
-    qrTimer = setInterval(async () => {
+    qrTimer = setInterval(async function() {
       if (!activeSessionId) return;
-      const newTok = generateToken();
-      await db.ref(`sessions/${activeCourseId}/${activeSessionId}`).update({ token: newTok });
+      var newTok = generateToken();
+      await db.ref('sessions/' + activeCourseId + '/' + activeSessionId).update({ token: newTok });
       renderDynamicQR(newTok);
     }, intervalSec * 1000);
   }
 
   async function appChangeQrInterval() {
     if (!activeSessionId) return;
-    const newTok = generateToken();
-    await db.ref(`sessions/${activeCourseId}/${activeSessionId}`).update({ token: newTok });
+    var newTok = generateToken();
+    await db.ref('sessions/' + activeCourseId + '/' + activeSessionId).update({ token: newTok });
     startQrRotationSchedule(newTok);
   }
 
   async function appGpsToggle() {
-    const useGps = document.getElementById('enableGpsToggle').checked;
+    var useGps = document.getElementById('enableGpsToggle').checked;
     document.getElementById('radiusControlBox').classList.toggle('hidden', !useGps);
 
     if (activeSessionId) {
       if (useGps) {
         document.getElementById('gpsStatus').textContent = "جاري التقاط موقعك الجغرافي...";
-        navigator.geolocation.getCurrentPosition(async (pos) => {
-          await db.ref(`sessions/${activeCourseId}/${activeSessionId}`).update({
+        navigator.geolocation.getCurrentPosition(async function(pos) {
+          await db.ref('sessions/' + activeCourseId + '/' + activeSessionId).update({
             useGps: true,
             lat: pos.coords.latitude,
             lng: pos.coords.longitude,
             radius: Number(document.getElementById('radiusSlider').value)
           });
-          document.getElementById('gpsStatus').textContent = `التحقق الجغرافي مفعّل (${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)})`;
-        }, () => {
+          document.getElementById('gpsStatus').textContent = 'التحقق الجغرافي مفعّل (' + pos.coords.latitude.toFixed(5) + ', ' + pos.coords.longitude.toFixed(5) + ')';
+        }, function() {
           alert("تعذر الوصول للموقع الجغرافي، تم إبقاء الجلسة بدون GPS.");
           document.getElementById('enableGpsToggle').checked = false;
           document.getElementById('radiusControlBox').classList.add('hidden');
         }, { enableHighAccuracy: true });
       } else {
-        await db.ref(`sessions/${activeCourseId}/${activeSessionId}`).update({ useGps: false });
+        await db.ref('sessions/' + activeCourseId + '/' + activeSessionId).update({ useGps: false });
         document.getElementById('gpsStatus').textContent = "التحقق الجغرافي معطّل (الحضور بالباركود وبصمة الجهاز فقط).";
       }
     }
   }
 
   function appStartSession() {
-    const useGps = document.getElementById('enableGpsToggle').checked;
-    const btnStart = document.getElementById('btnStartSession');
+    var useGps = document.getElementById('enableGpsToggle').checked;
+    var btnStart = document.getElementById('btnStartSession');
     btnStart.disabled = true;
     document.getElementById('liveSessionPanel').classList.remove('hidden');
     document.getElementById('radiusControlBox').classList.toggle('hidden', !useGps);
     document.getElementById('radiusSlider').value = sysSettings.defaultRadius || 30;
     document.getElementById('radiusVal').textContent = sysSettings.defaultRadius || 30;
 
-    const launchSession = async (lat = null, lng = null) => {
-      const sessionRef = db.ref(`sessions/${activeCourseId}`).push();
+    var launchSession = async function(lat, lng) {
+      var sessionRef = db.ref('sessions/' + activeCourseId).push();
       activeSessionId = sessionRef.key;
-      const initialToken = generateToken();
+      var initialToken = generateToken();
 
       await sessionRef.set({
         active: true,
-        useGps,
-        lat, lng,
+        useGps: useGps,
+        lat: lat,
+        lng: lng,
         radius: Number(document.getElementById('radiusSlider').value),
         token: initialToken,
         date: new Date().toISOString().split('T')[0],
@@ -1108,9 +1118,9 @@
 
       startQrRotationSchedule(initialToken);
 
-      activeAttendeesRef = db.ref(`sessions/${activeCourseId}/${activeSessionId}/attendees`);
-      activeAttendeesRef.on('value', (snap) => {
-        const count = snap.exists() ? Object.keys(snap.val()).length : 0;
+      activeAttendeesRef = db.ref('sessions/' + activeCourseId + '/' + activeSessionId + '/attendees');
+      activeAttendeesRef.on('value', function(snap) {
+        var count = snap.exists() ? Object.keys(snap.val()).length : 0;
         document.getElementById('liveCount').textContent = count;
         renderCourseAttendanceTable(activeCourseId);
       });
@@ -1123,11 +1133,11 @@
       }
       document.getElementById('gpsStatus').textContent = "جاري التقاط موقع القاعة تلقائياً...";
       navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          document.getElementById('gpsStatus').textContent = `التحقق الجغرافي مفعّل (${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)})`;
+        function(pos) {
+          document.getElementById('gpsStatus').textContent = 'التحقق الجغرافي مفعّل (' + pos.coords.latitude.toFixed(5) + ', ' + pos.coords.longitude.toFixed(5) + ')';
           launchSession(pos.coords.latitude, pos.coords.longitude);
         },
-        () => {
+        function() {
           btnStart.disabled = false;
           document.getElementById('liveSessionPanel').classList.add('hidden');
           alert("تعذر التقاط موقعك الجغرافي. فعّل الـ GPS في جهازك أو ألغِ تحديد خيار الموقع الجغرافي أعلاه.");
@@ -1145,21 +1155,21 @@
   }
 
   function renderDynamicQR(token) {
-    const qrDiv = document.getElementById('qrcode');
+    var qrDiv = document.getElementById('qrcode');
     qrDiv.innerHTML = '';
-    const baseUrl = window.location.origin + window.location.pathname;
-    const scanUrl = `${baseUrl}?c=${activeCourseId}&s=${activeSessionId}&t=${token}`;
+    var baseUrl = window.location.origin + window.location.pathname;
+    var scanUrl = baseUrl + '?c=' + activeCourseId + '&s=' + activeSessionId + '&t=' + token;
     new QRCode(qrDiv, { text: scanUrl, width: 220, height: 220 });
   }
 
   async function appUpdateRadius(val) {
     document.getElementById('radiusVal').textContent = val;
     if (activeSessionId) {
-      await db.ref(`sessions/${activeCourseId}/${activeSessionId}`).update({ radius: Number(val) });
+      await db.ref('sessions/' + activeCourseId + '/' + activeSessionId).update({ radius: Number(val) });
     }
   }
 
-  async function appStopSession(silent = false) {
+  async function appStopSession(silent) {
     clearInterval(qrTimer);
     clearInterval(countdownTimer);
     if (activeAttendeesRef) {
@@ -1167,7 +1177,7 @@
       activeAttendeesRef = null;
     }
     if (activeSessionId) {
-      await db.ref(`sessions/${activeCourseId}/${activeSessionId}`).update({ active: false });
+      await db.ref('sessions/' + activeCourseId + '/' + activeSessionId).update({ active: false });
       activeSessionId = null;
     }
     document.getElementById('btnStartSession').disabled = false;
@@ -1177,75 +1187,81 @@
   }
 
   async function renderCourseAttendanceTable(cid) {
-    const tbody = document.getElementById('studentsTableBody');
+    var tbody = document.getElementById('studentsTableBody');
     tbody.innerHTML = '';
-    const courseSnap = await db.ref(`courses/${cid}`).once('value');
+    var courseSnap = await db.ref('courses/' + cid).once('value');
     if (!courseSnap.exists()) return;
-    const course = courseSnap.val();
+    var course = courseSnap.val();
     currentCourses[cid] = course;
 
-    const sessionsSnap = await db.ref(`sessions/${cid}`).once('value');
-    const sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
-    const totalLectures = Object.keys(sessions).length;
-    const students = course.students || {};
+    var sessionsSnap = await db.ref('sessions/' + cid).once('value');
+    var sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
+    var sessionList = Object.values(sessions);
+    var totalLectures = sessionList.length;
+    var students = course.students || {};
 
-    Object.entries(students).forEach(([code, st]) => {
-      let presentCount = 0;
-      Object.values(sessions).forEach(sess => {
+    for (var code in students) {
+      if (!Object.prototype.hasOwnProperty.call(students, code)) continue;
+      var st = students[code];
+      var presentCount = 0;
+      sessionList.forEach(function(sess) {
         if (sess.attendees && sess.attendees[code]) presentCount++;
       });
-      const absentCount = Math.max(0, totalLectures - presentCount);
-      const absentPct = totalLectures > 0 ? Math.round((absentCount / totalLectures) * 100) : 0;
-      const limit = sysSettings.absenceLimit || 25;
+      var absentCount = Math.max(0, totalLectures - presentCount);
+      var absentPct = totalLectures > 0 ? Math.round((absentCount / totalLectures) * 100) : 0;
+      var limit = sysSettings.absenceLimit || 25;
 
-      let statusBadge = `<span class="badge badge-ok">منتظم</span>`;
-      if (absentPct >= limit) statusBadge = `<span class="badge badge-danger">محروم (${absentPct}%)</span>`;
-      else if (absentPct >= limit - 10 && absentPct > 0) statusBadge = `<span class="badge badge-warn">إنذار (${absentPct}%)</span>`;
+      var statusBadge = '<span class="badge badge-ok">منتظم</span>';
+      if (absentPct >= limit) statusBadge = '<span class="badge badge-danger">محروم (' + absentPct + '%)</span>';
+      else if (absentPct >= limit - 10 && absentPct > 0) statusBadge = '<span class="badge badge-warn">إنذار (' + absentPct + '%)</span>';
 
-      tbody.innerHTML += `
-        <tr>
-          <td><strong>${escapeHtml(code)}</strong></td>
-          <td>${escapeHtml(st.name)}</td>
-          <td>${presentCount} / ${totalLectures}</td>
-          <td>${absentCount}</td>
-          <td>${absentPct}%</td>
-          <td>${statusBadge}</td>
-          <td>
-            ${activeSessionId ? `<button type="button" class="btn btn-outline btn-sm" onclick="manualCheckIn('${escapeHtml(code)}')">+ تحضير يدوي</button>` : '-'}
-          </td>
-        </tr>
-      `;
-    });
+      tbody.innerHTML +=
+        '<tr>' +
+          '<td><strong>' + escapeHtml(code) + '</strong></td>' +
+          '<td>' + escapeHtml(st.name) + '</td>' +
+          '<td>' + presentCount + ' / ' + totalLectures + '</td>' +
+          '<td>' + absentCount + '</td>' +
+          '<td>' + absentPct + '%</td>' +
+          '<td>' + statusBadge + '</td>' +
+          '<td>' +
+            (activeSessionId ? '<button type="button" class="btn btn-outline btn-sm" onclick="manualCheckIn(\'' + escapeHtml(code) + '\')">+ تحضير يدوي</button>' : '-') +
+          '</td>' +
+        '</tr>';
+    }
   }
 
   async function manualCheckIn(code) {
     if (!activeSessionId) return alert("افتح جلسة غياب أولاً.");
-    await db.ref(`sessions/${activeCourseId}/${activeSessionId}/attendees/${code}`).set({
+    await db.ref('sessions/' + activeCourseId + '/' + activeSessionId + '/attendees/' + code).set({
       t: Date.now(), d: 'MANUAL_BY_DOCTOR'
     });
     alert("تم تسجيل حضور الطالب يدوياً.");
   }
 
   async function appExportExcel() {
-    const course = currentCourses[activeCourseId];
-    const sessionsSnap = await db.ref(`sessions/${activeCourseId}`).once('value');
-    const sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
-    const sessionEntries = Object.entries(sessions);
-    const totalLectures = sessionEntries.length;
+    var course = currentCourses[activeCourseId];
+    var sessionsSnap = await db.ref('sessions/' + activeCourseId).once('value');
+    var sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
+    var sessionEntries = Object.entries(sessions);
+    var totalLectures = sessionEntries.length;
 
-    const summaryRows = [];
-    const matrixRows = [];
+    var summaryRows = [];
+    var matrixRows = [];
+    var students = course.students || {};
 
-    Object.entries(course.students || {}).forEach(([code, st]) => {
-      let present = 0;
-      const matrixRow = { "الكود الجامعي": code, "اسم الطالب": st.name };
-      sessionEntries.forEach(([sid, sess], idx) => {
-        const attended = sess.attendees && sess.attendees[code];
+    for (var code in students) {
+      if (!Object.prototype.hasOwnProperty.call(students, code)) continue;
+      var st = students[code];
+      var present = 0;
+      var matrixRow = { "الكود الجامعي": code, "اسم الطالب": st.name };
+      sessionEntries.forEach(function(entry, idx) {
+        var sess = entry[1];
+        var attended = sess.attendees && sess.attendees[code];
         if (attended) present++;
-        matrixRow[`محاضرة ${idx + 1} (${sess.date})`] = attended ? "حاضر" : "غائب";
+        matrixRow['محاضرة ' + (idx + 1) + ' (' + sess.date + ')'] = attended ? "حاضر" : "غائب";
       });
-      const absent = totalLectures - present;
-      const pct = totalLectures > 0 ? Math.round((absent / totalLectures) * 100) : 0;
+      var absent = totalLectures - present;
+      var pct = totalLectures > 0 ? Math.round((absent / totalLectures) * 100) : 0;
       summaryRows.push({
         "رقم المقرر التلقائي": course.courseNumber || '',
         "الكود الجامعي": code,
@@ -1257,140 +1273,130 @@
         "الحالة": pct >= (sysSettings.absenceLimit || 25) ? "محروم" : "منتظم"
       });
       matrixRows.push(matrixRow);
+    }
+
+    var metaRows = sessionEntries.map(function(entry, idx) {
+      var sess = entry[1];
+      return {
+        "رقم المقرر التلقائي": course.courseNumber || '',
+        "رقم المحاضرة": idx + 1,
+        "التاريخ": sess.date,
+        "التحقق الجغرافي": sess.useGps ? "مفعّل" : "معطّل",
+        "خط العرض": sess.lat || "-",
+        "خط الطول": sess.lng || "-",
+        "النطاق الجغرافي (متر)": sess.useGps ? sess.radius : "-"
+      };
     });
 
-    const metaRows = sessionEntries.map(([sid, sess], idx) => ({
-      "رقم المقرر التلقائي": course.courseNumber || '',
-      "رقم المحاضرة": idx + 1,
-      "التاريخ": sess.date,
-      "التحقق الجغرافي": sess.useGps ? "مفعّل" : "معطّل",
-      "خط العرض": sess.lat || "-",
-      "خط الطول": sess.lng || "-",
-      "النطاق الجغرافي (متر)": sess.useGps ? sess.radius : "-"
-    }));
-
-    const wb = XLSX.utils.book_new();
+    var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), "ملخص الحضور");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(matrixRows), "سجل المحاضرات");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(metaRows), "بيانات الجلسات");
-    XLSX.writeFile(wb, `أرشيف_انتظام_${course.courseNumber || course.code}.xlsx`);
+    XLSX.writeFile(wb, 'أرشيف_انتظام_' + (course.courseNumber || course.code || 'course') + '.xlsx');
   }
 
   async function appExportPDF() {
-    const course = currentCourses[activeCourseId];
-    const sessionsSnap = await db.ref(`sessions/${activeCourseId}`).once('value');
-    const sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
-    const totalLectures = Object.keys(sessions).length;
+    var course = currentCourses[activeCourseId];
+    var sessionsSnap = await db.ref('sessions/' + activeCourseId).once('value');
+    var sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
+    var sessionList = Object.values(sessions);
+    var totalLectures = sessionList.length;
 
     if (totalLectures === 0) return alert("لا توجد محاضرات مسجلة بعد لإصدار تقرير.");
 
-    const limit = sysSettings.absenceLimit || 25;
-    const flaggedStudents = [];
+    var limit = sysSettings.absenceLimit || 25;
+    var flaggedStudents = [];
+    var students = course.students || {};
 
-    Object.entries(course.students || {}).forEach(([code, st]) => {
-      let present = 0;
-      Object.values(sessions).forEach(sess => {
+    for (var code in students) {
+      if (!Object.prototype.hasOwnProperty.call(students, code)) continue;
+      var st = students[code];
+      var present = 0;
+      sessionList.forEach(function(sess) {
         if (sess.attendees && sess.attendees[code]) present++;
       });
-      const absent = totalLectures - present;
-      const pct = Math.round((absent / totalLectures) * 100);
+      var absent = totalLectures - present;
+      var pct = Math.round((absent / totalLectures) * 100);
       if (pct >= Math.max(1, limit - 10)) {
         flaggedStudents.push({
-          code,
+          code: code,
           name: st.name,
-          present,
-          absent,
-          pct,
+          present: present,
+          absent: absent,
+          pct: pct,
           status: pct >= limit ? "محروم من دخول الامتحان" : "إنذار بالغياب"
         });
       }
-    });
+    }
 
     if (flaggedStudents.length === 0) {
       return alert("لا يوجد طلاب منذرون أو محرومون في هذا المقرر حتى الآن.");
     }
 
-    const rowsHtml = flaggedStudents.map((s, idx) => `
-      <tr>
-        <td>${idx + 1}</td>
-        <td>${escapeHtml(s.code)}</td>
-        <td>${escapeHtml(s.name)}</td>
-        <td>${s.present} / ${totalLectures}</td>
-        <td>${s.absent}</td>
-        <td>${s.pct}%</td>
-        <td style="font-weight:bold; color:${s.pct >= limit ? '#b91c1c' : '#b45309'};">${s.status}</td>
-      </tr>
-    `).join('');
+    var rowsHtml = flaggedStudents.map(function(s, idx) {
+      var color = s.pct >= limit ? '#b91c1c' : '#b45309';
+      return '<tr>' +
+        '<td>' + (idx + 1) + '</td>' +
+        '<td>' + escapeHtml(s.code) + '</td>' +
+        '<td>' + escapeHtml(s.name) + '</td>' +
+        '<td>' + s.present + ' / ' + totalLectures + '</td>' +
+        '<td>' + s.absent + '</td>' +
+        '<td>' + s.pct + '%</td>' +
+        '<td style="font-weight:bold; color:' + color + ';">' + s.status + '</td>' +
+      '</tr>';
+    }).join('');
 
-    const printWin = window.open('', '_blank');
-    printWin.document.write(`
-      <!DOCTYPE html>
-      <html lang="ar" dir="rtl">
-      <head>
-        <meta charset="UTF-8" />
-        <title>كشف الإنذارات والحرمان - ${escapeHtml(course.name)}</title>
-        <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-        <style>
-          body { font-family: 'Cairo', sans-serif; padding: 30px; color: #1e293b; }
-          .header { text-align: center; border-bottom: 2px solid #0f4c81; padding-bottom: 16px; margin-bottom: 24px; }
-          .header h1 { margin: 0; color: #0f4c81; font-size: 22px; }
-          .meta { display: flex; justify-content: space-between; margin-bottom: 16px; font-size: 14px; font-weight: bold; }
-          table { width: 100%; border-collapse: collapse; font-size: 13px; }
-          th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: center; }
-          th { background: #f1f5f9; }
-          .footer { margin-top: 30px; display: flex; justify-content: space-between; font-size: 13px; color: #475569; }
-        </style>
-      </head>
-      <body>
-        <div class="header">
-          <h1>منصة انتظام | ENTEZAM — كشف الإنذارات والحرمان الرسمي</h1>
-          <p style="margin:6px 0 0;">رقم المقرر: ${escapeHtml(course.courseNumber || '')} | نسبة الحرمان المعتمدة: ${limit}% | إجمالي المحاضرات: ${totalLectures}</p>
-        </div>
-        <div class="meta">
-          <span>المقرر: ${escapeHtml(course.name)} ${course.code ? `(${escapeHtml(course.code)})` : ''}</span>
-          <span>أستاذ المقرر: د. ${escapeHtml(course.doctorName)}</span>
-          <span>التاريخ: ${new Date().toISOString().split('T')[0]}</span>
-        </div>
-        <table>
-          <thead>
-            <tr>
-              <th>م</th>
-              <th>الكود الجامعي</th>
-              <th>اسم الطالب</th>
-              <th>الحضور</th>
-              <th>الغياب</th>
-              <th>نسبة الغياب</th>
-              <th>الموقف</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-        <div class="footer">
-          <span>توقيع أستاذ المقرر: ............................</span>
-          <span>نظام انتظام — إعداد: الباهي عبدالرحمن محمد</span>
-        </div>
-        <script>window.onload = function() { window.print(); };<\/script>
-      </body>
-      </html>
-    `);
+    var printWin = window.open('', '_blank');
+    var closeScriptTag = '<' + '/script>';
+    var htmlDoc =
+      '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" />' +
+      '<title>كشف الإنذارات والحرمان - ' + escapeHtml(course.name) + '</title>' +
+      '<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">' +
+      '<style>' +
+        'body { font-family: "Cairo", sans-serif; padding: 30px; color: #1e293b; }' +
+        '.header { text-align: center; border-bottom: 2px solid #0f4c81; padding-bottom: 16px; margin-bottom: 24px; }' +
+        '.header h1 { margin: 0; color: #0f4c81; font-size: 22px; }' +
+        '.meta { display: flex; justify-content: space-between; margin-bottom: 16px; font-size: 14px; font-weight: bold; }' +
+        'table { width: 100%; border-collapse: collapse; font-size: 13px; }' +
+        'th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: center; }' +
+        'th { background: #f1f5f9; }' +
+        '.footer { margin-top: 30px; display: flex; justify-content: space-between; font-size: 13px; color: #475569; }' +
+      '</style></head><body>' +
+      '<div class="header">' +
+        '<h1>منصة انتظام | ENTEZAM — كشف الإنذارات والحرمان الرسمي</h1>' +
+        '<p style="margin:6px 0 0;">رقم المقرر: ' + escapeHtml(course.courseNumber || '') + ' | نسبة الحرمان المعتمدة: ' + limit + '% | إجمالي المحاضرات: ' + totalLectures + '</p>' +
+      '</div>' +
+      '<div class="meta">' +
+        '<span>المقرر: ' + escapeHtml(course.name) + (course.code ? ' (' + escapeHtml(course.code) + ')' : '') + '</span>' +
+        '<span>أستاذ المقرر: د. ' + escapeHtml(course.doctorName) + '</span>' +
+        '<span>التاريخ: ' + new Date().toISOString().split('T')[0] + '</span>' +
+      '</div>' +
+      '<table><thead><tr><th>م</th><th>الكود الجامعي</th><th>اسم الطالب</th><th>الحضور</th><th>الغياب</th><th>نسبة الغياب</th><th>الموقف</th></tr></thead>' +
+      '<tbody>' + rowsHtml + '</tbody></table>' +
+      '<div class="footer"><span>توقيع أستاذ المقرر: ............................</span><span>نظام انتظام — إعداد: الباهي عبدالرحمن محمد</span></div>' +
+      '<script>window.onload = function() { window.print(); };' + closeScriptTag +
+      '</body></html>';
+
+    printWin.document.open();
+    printWin.document.write(htmlDoc);
     printWin.document.close();
   }
 
   async function initStudentCheckIn(cid, sid, token) {
     try {
-      const courseSnap = await db.ref(`courses/${cid}`).once('value');
-      const sessSnap = await db.ref(`sessions/${cid}/${sid}`).once('value');
+      var courseSnap = await db.ref('courses/' + cid).once('value');
+      var sessSnap = await db.ref('sessions/' + cid + '/' + sid).once('value');
 
       if (!courseSnap.exists() || !sessSnap.exists()) {
         document.getElementById('stForm').classList.add('hidden');
         return showStudentError("رابط الجلسة غير صالح.");
       }
 
-      const course = courseSnap.val();
-      const sess = sessSnap.val();
+      var course = courseSnap.val();
+      var sess = sessSnap.val();
 
-      document.getElementById('stCourseName').textContent = `${course.name} (${course.courseNumber || course.code})`;
-      document.getElementById('stSessionMeta').textContent = `د. ${course.doctorName} | تاريخ المحاضرة: ${sess.date}`;
+      document.getElementById('stCourseName').textContent = course.name + ' (' + (course.courseNumber || course.code || '') + ')';
+      document.getElementById('stSessionMeta').textContent = 'د. ' + course.doctorName + ' | تاريخ المحاضرة: ' + sess.date;
 
       if (!sess.active) {
         document.getElementById('stForm').classList.add('hidden');
@@ -1401,7 +1407,7 @@
         return showStudentError("انتهت صلاحية رمز الباركود! امسح الباركود الحالي من شاشة الدكتور مباشرة.");
       }
 
-      const lockKey = `entezam_lock_${sid}`;
+      var lockKey = 'entezam_lock_' + sid;
       if (localStorage.getItem(lockKey)) {
         document.getElementById('stForm').classList.add('hidden');
         return showStudentError("تم تسجيل حضور من هذا الهاتف في هذه المحاضرة مسبقاً. لا يمكن التسجيل لزميل آخر.");
@@ -1416,23 +1422,23 @@
   }
 
   async function appSubmitStudent() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const scanCourseId = urlParams.get('c');
-    const scanSessionId = urlParams.get('s');
-    const scanToken = urlParams.get('t');
+    var urlParams = new URLSearchParams(window.location.search);
+    var scanCourseId = urlParams.get('c');
+    var scanSessionId = urlParams.get('s');
+    var scanToken = urlParams.get('t');
 
-    const code = document.getElementById('stCodeInput').value.trim();
-    const stName = document.getElementById('stNameInput').value.trim();
+    var code = document.getElementById('stCodeInput').value.trim();
+    var stName = document.getElementById('stNameInput').value.trim();
     if (!code) return alert("يرجى إدخال الكود الجامعي.");
 
-    const btn = document.getElementById('btnSubmitStudent');
+    var btn = document.getElementById('btnSubmitStudent');
     btn.disabled = true;
 
     try {
-      const courseSnap = await db.ref(`courses/${scanCourseId}`).once('value');
-      const sessSnap = await db.ref(`sessions/${scanCourseId}/${scanSessionId}`).once('value');
-      const course = courseSnap.val();
-      const sess = sessSnap.val();
+      var courseSnap = await db.ref('courses/' + scanCourseId).once('value');
+      var sessSnap = await db.ref('sessions/' + scanCourseId + '/' + scanSessionId).once('value');
+      var course = courseSnap.val();
+      var sess = sessSnap.val();
 
       if (!sess.active || sess.token !== scanToken) {
         btn.disabled = false;
@@ -1444,14 +1450,15 @@
         return showStudentError("كودك الجامعي غير مدرج في قائمة هذا المقرر. راجع دكتور المادة.");
       }
 
-      const completeRegistration = async () => {
-        const deviceId = getDeviceFingerprint();
-        const attendees = sess.attendees || {};
+      var completeRegistration = async function() {
+        var deviceId = getDeviceFingerprint();
+        var attendees = sess.attendees || {};
         if (attendees[code]) {
           btn.disabled = false;
           return showStudentError("تم تسجيل حضورك مسبقاً في هذه المحاضرة.");
         }
-        if (Object.values(attendees).some(a => a.d === deviceId)) {
+        var alreadyUsedDevice = Object.values(attendees).some(function(a) { return a.d === deviceId; });
+        if (alreadyUsedDevice) {
           btn.disabled = false;
           return showStudentError("هذا الهاتف استُخدم بالفعل لتسجيل طالب آخر في هذه المحاضرة.");
         }
@@ -1461,36 +1468,35 @@
             btn.disabled = false;
             return alert("يرجى كتابة اسمك الرباعي للتسجيل في القائمة.");
           }
-          await db.ref(`courses/${scanCourseId}/students/${code}`).set({ name: stName });
+          await db.ref('courses/' + scanCourseId + '/students/' + code).set({ name: stName });
         }
 
-        await db.ref(`sessions/${scanCourseId}/${scanSessionId}/attendees/${code}`).set({
+        await db.ref('sessions/' + scanCourseId + '/' + scanSessionId + '/attendees/' + code).set({
           t: Date.now(), d: deviceId
         });
 
-        localStorage.setItem(`entezam_lock_${scanSessionId}`, code);
+        localStorage.setItem('entezam_lock_' + scanSessionId, code);
         document.getElementById('stForm').classList.add('hidden');
-        document.getElementById('stAlertBox').innerHTML = `
-          <div class="alert" style="background:#dcfce7; color:#166534;">
-            تم تسجيل حضورك بنجاح في مقرر <strong>${escapeHtml(course.name)}</strong>!
-          </div>
-        `;
+        document.getElementById('stAlertBox').innerHTML =
+          '<div class="alert" style="background:#dcfce7; color:#166534;">' +
+            'تم تسجيل حضورك بنجاح في مقرر <strong>' + escapeHtml(course.name) + '</strong>!' +
+          '</div>';
       };
 
       if (sess.useGps && sess.lat && sess.lng) {
-        navigator.geolocation.getCurrentPosition(async (pos) => {
+        navigator.geolocation.getCurrentPosition(async function(pos) {
           try {
-            const dist = getDistanceMeters(pos.coords.latitude, pos.coords.longitude, sess.lat, sess.lng);
+            var dist = getDistanceMeters(pos.coords.latitude, pos.coords.longitude, sess.lat, sess.lng);
             if (dist > sess.radius) {
               btn.disabled = false;
-              return showStudentError(`أنت خارج النطاق الجغرافي للقاعة! المسافة الحالية: ${Math.round(dist)} متر (المسموح: ${sess.radius} متر).`);
+              return showStudentError('أنت خارج النطاق الجغرافي للقاعة! المسافة الحالية: ' + Math.round(dist) + ' متر (المسموح: ' + sess.radius + ' متر).');
             }
             await completeRegistration();
           } catch (writeErr) {
             btn.disabled = false;
             showStudentError("تعذر إتمام التسجيل: " + writeErr.message);
           }
-        }, () => {
+        }, function() {
           btn.disabled = false;
           showStudentError("يرجى تفعيل خدمة الموقع (GPS) في هاتفك لإتمام تسجيل الحضور.");
         }, { enableHighAccuracy: true });
@@ -1504,57 +1510,59 @@
   }
 
   function getDistanceMeters(lat1, lon1, lat2, lon2) {
-    const R = 6371e3;
-    const φ1 = lat1 * Math.PI / 180, φ2 = lat2 * Math.PI / 180;
-    const Δφ = (lat2 - lat1) * Math.PI / 180, Δλ = (lon2 - lon1) * Math.PI / 180;
-    const a = Math.sin(Δφ/2)**2 + Math.cos(φ1)*Math.cos(φ2)*Math.sin(Δλ/2)**2;
+    var R = 6371e3;
+    var p1 = lat1 * Math.PI / 180;
+    var p2 = lat2 * Math.PI / 180;
+    var dp = (lat2 - lat1) * Math.PI / 180;
+    var dl = (lon2 - lon1) * Math.PI / 180;
+    var a = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
     return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
   }
 
   function getDeviceFingerprint() {
-    const raw = [navigator.userAgent, screen.width, screen.height, Intl.DateTimeFormat().resolvedOptions().timeZone].join('|');
-    let hash = 0;
-    for (let i = 0; i < raw.length; i++) hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+    var raw = [navigator.userAgent, screen.width, screen.height, Intl.DateTimeFormat().resolvedOptions().timeZone].join('|');
+    var hash = 0;
+    for (var i = 0; i < raw.length; i++) {
+      hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+    }
     return 'DEV_' + Math.abs(hash).toString(16);
   }
 
   function showStudentError(msg) {
-    document.getElementById('stAlertBox').innerHTML = `<div class="alert alert-danger">${msg}</div>`;
+    document.getElementById('stAlertBox').innerHTML = '<div class="alert alert-danger">' + msg + '</div>';
   }
 
   function loadRootData() {
-    db.ref('doctors').on('value', (snap) => {
-      const tbody = document.getElementById('rootDoctorsTable');
-      const badge = document.getElementById('newDoctorsBadge');
+    db.ref('doctors').on('value', function(snap) {
+      var tbody = document.getElementById('rootDoctorsTable');
+      var badge = document.getElementById('newDoctorsBadge');
       tbody.innerHTML = '';
       cachedDoctors = snap.exists() ? snap.val() : {};
-      let unseenCount = 0;
+      var unseenCount = 0;
 
-      Object.entries(cachedDoctors).forEach(([uid, d]) => {
+      for (var uid in cachedDoctors) {
+        if (!Object.prototype.hasOwnProperty.call(cachedDoctors, uid)) continue;
+        var d = cachedDoctors[uid];
         if (d.seenByRoot === false) unseenCount++;
-        const regDate = d.createdAt ? new Date(d.createdAt).toLocaleString('ar-EG') : '-';
-        const isApproved = d.approved !== false;
-        const newTag = d.seenByRoot === false ? `<span class="badge badge-danger" style="margin-right:6px;">جديد</span>` : '';
+        var regDate = d.createdAt ? new Date(d.createdAt).toLocaleString('ar-EG') : '-';
+        var isApproved = d.approved !== false;
+        var newTag = d.seenByRoot === false ? '<span class="badge badge-danger" style="margin-right:6px;">جديد</span>' : '';
+        var actionCell = d.email.toLowerCase() !== ROOT_EMAIL.toLowerCase()
+          ? '<button type="button" class="btn btn-sm ' + (isApproved ? 'btn-danger' : 'btn-accent') + '" onclick="toggleDoctorApproval(\'' + uid + '\', ' + (!isApproved) + ')">' + (isApproved ? 'إيقاف الحساب' : 'إعادة تفعيل') + '</button>'
+          : '<span class="badge badge-info">المالك (Root)</span>';
 
-        tbody.innerHTML += `
-          <tr>
-            <td>${escapeHtml(d.name)} ${newTag}</td>
-            <td>${escapeHtml(d.email)}</td>
-            <td style="font-size:12px;">${regDate}</td>
-            <td>${isApproved ? '<span class="badge badge-ok">نشط تلقائياً</span>' : '<span class="badge badge-danger">موقوف</span>'}</td>
-            <td>
-              ${d.email.toLowerCase() !== ROOT_EMAIL.toLowerCase() ? `
-                <button type="button" class="btn btn-sm ${isApproved ? 'btn-danger' : 'btn-accent'}" onclick="toggleDoctorApproval('${uid}', ${!isApproved})">
-                  ${isApproved ? 'إيقاف الحساب' : 'إعادة تفعيل'}
-                </button>
-              ` : '<span class="badge badge-info">المالك (Root)</span>'}
-            </td>
-          </tr>
-        `;
-      });
+        tbody.innerHTML +=
+          '<tr>' +
+            '<td>' + escapeHtml(d.name) + ' ' + newTag + '</td>' +
+            '<td>' + escapeHtml(d.email) + '</td>' +
+            '<td style="font-size:12px;">' + regDate + '</td>' +
+            '<td>' + (isApproved ? '<span class="badge badge-ok">نشط تلقائياً</span>' : '<span class="badge badge-danger">موقوف</span>') + '</td>' +
+            '<td>' + actionCell + '</td>' +
+          '</tr>';
+      }
 
       if (unseenCount > 0) {
-        badge.textContent = `${unseenCount} جديد`;
+        badge.textContent = unseenCount + ' جديد';
         badge.classList.remove('hidden');
       } else {
         badge.classList.add('hidden');
@@ -1563,23 +1571,25 @@
   }
 
   async function appMarkDoctorsSeen() {
-    for (const [uid, d] of Object.entries(cachedDoctors)) {
-      if (d.seenByRoot === false) {
-        await db.ref(`doctors/${uid}`).update({ seenByRoot: true });
+    for (var uid in cachedDoctors) {
+      if (Object.prototype.hasOwnProperty.call(cachedDoctors, uid)) {
+        if (cachedDoctors[uid].seenByRoot === false) {
+          await db.ref('doctors/' + uid).update({ seenByRoot: true });
+        }
       }
     }
   }
 
   function toggleDoctorApproval(uid, status) {
-    db.ref(`doctors/${uid}`).update({ approved: status });
+    db.ref('doctors/' + uid).update({ approved: status });
   }
   function extendCourseRetention(cid, currentExp) {
-    db.ref(`courses/${cid}`).update({ expiresAt: currentExp + (60 * 24 * 60 * 60 * 1000) });
+    db.ref('courses/' + cid).update({ expiresAt: currentExp + (60 * 24 * 60 * 60 * 1000) });
   }
   async function deleteCourseAdmin(cid) {
     if (!confirm("هل أنت متأكد من حذف هذا المقرر وسجلاته نهائياً؟")) return;
-    await db.ref(`courses/${cid}`).remove();
-    await db.ref(`sessions/${cid}`).remove();
+    await db.ref('courses/' + cid).remove();
+    await db.ref('sessions/' + cid).remove();
   }
 
   async function appSaveRoot() {

@@ -83,6 +83,7 @@
     .badge-ok { background: #dcfce7; color: #166534; }
     .badge-warn { background: #fef3c7; color: #92400e; }
     .badge-danger { background: #fee2e2; color: #991b1b; }
+    .badge-info { background: #e0f2fe; color: #075985; }
     .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
     .tab { padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; color: var(--muted); }
     .tab.active { background: var(--primary); color: #fff; }
@@ -124,7 +125,7 @@
   <!-- تنبيه عام من الإدارة العليا -->
   <div id="globalNoticeBanner" class="alert alert-info hidden"></div>
 
-  <!-- 1. البوابة الرئيسية الموحدة (تبويب المعلم + تبويب الطالب مثل منصة إتقان) -->
+  <!-- 1. البوابة الرئيسية الموحدة (تبويب المعلم + تبويب الطالب) -->
   <div id="landingView" class="card" style="max-width:520px; margin:30px auto;">
     <div class="portal-switcher">
       <button type="button" class="portal-btn active" id="btnSwitchTeacher">بوابة المعلم</button>
@@ -136,7 +137,7 @@
       <div class="brand-logo" style="margin:0 auto 14px; width:60px; height:60px; font-size:26px;">ان</div>
       <h2 style="margin:0 0 8px;">دخول أعضاء هيئة التدريس</h2>
       <p style="color:var(--muted); font-size:14px; margin-bottom:20px;">
-        سجّل الدخول لإدارة مقرراتك، استيراد قوائم الطلاب، وعرض باركود الحضور الديناميكي
+        سجّل الدخول مباشرة لإدارة مقرراتك، استيراد قوائم الطلاب، وعرض باركود الحضور الديناميكي
       </p>
       <div id="loginErrorBox" class="alert alert-danger hidden" style="text-align:right;"></div>
       <button type="button" class="btn btn-primary" id="btnGoogleLogin" style="width:100%; justify-content:center; padding:12px;">
@@ -166,11 +167,11 @@
     </div>
   </div>
 
-  <!-- 2. شاشة انتظار الاعتماد للدكتور الجديد -->
-  <div id="pendingView" class="card hidden" style="max-width:520px; margin:40px auto; text-align:center;">
-    <h3 style="color:var(--warning);">حسابك قيد المراجعة والاعتماد</h3>
+  <!-- 2. شاشة الحساب الموقوف (فقط في حال قام المالك بإيقافه يدوياً) -->
+  <div id="suspendedView" class="card hidden" style="max-width:520px; margin:40px auto; text-align:center;">
+    <h3 style="color:var(--danger);">تم إيقاف صلاحية هذا الحساب</h3>
     <p style="color:var(--muted); line-height:1.7;">
-      تم تسجيل بياناتك بنجاح. يرجى التواصل مع مدير النظام (<strong>الباهي عبدالرحمن محمد</strong>) لتفعيل صلاحية إنشاء المقررات.
+      تم تعليق حسابك من قبل مدير النظام (<strong>الباهي عبدالرحمن محمد</strong>). يرجى التواصل مع الإدارة للمراجعة.
     </p>
   </div>
 
@@ -179,7 +180,7 @@
     <div class="tabs">
       <div class="tab active" id="tabCourses">مقرراتي الدراسية</div>
       <div class="tab" id="tabNewCourse">+ إضافة مقرر جديد</div>
-      <div class="tab hidden" id="tabRoot">لوحة الإدارة العليا (Root)</div>
+      <div class="tab hidden" id="tabRoot">لوحة الإدارة العليا (Root) <span id="newDoctorsBadge" class="badge badge-danger hidden" style="margin-right:6px;">0</span></div>
     </div>
 
     <!-- تبويب المقررات -->
@@ -190,9 +191,12 @@
     <!-- تبويب إضافة مقرر -->
     <div id="secNewCourse" class="card hidden" style="max-width:650px;">
       <h3>إضافة مقرر دراسي جديد</h3>
+      <p style="font-size:13px; color:var(--accent); font-weight:700; margin-top:0;">
+        * سيحصل المقرر على رقم تعريفي تسلسلي تلقائياً عند الحفظ (مثال: ENT-1001).
+      </p>
       <label>اسم المقرر الدراسي</label>
       <input type="text" id="cName" placeholder="مثال: تصميم البرمجيات التعليمية" />
-      <label>كود المقرر</label>
+      <label>رمز المقرر الأكاديمي (اختياري)</label>
       <input type="text" id="cCode" placeholder="مثال: EDU302" />
       <label>الفرقة / الشعبة</label>
       <input type="text" id="cLevel" placeholder="مثال: الفرقة الثالثة - تكنولوجيا التعليم" />
@@ -224,6 +228,7 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
           <div>
+            <span id="mCourseAutoNum" class="badge badge-info" style="margin-bottom:6px; display:inline-block;"></span>
             <h2 id="mCourseTitle" style="margin:0;"></h2>
             <span id="mCourseMeta" style="color:var(--muted); font-size:13px;"></span>
           </div>
@@ -312,13 +317,14 @@
       </div>
 
       <div class="card">
-        <h3>إدارة حسابات أعضاء هيئة التدريس</h3>
+        <h3>سجل المسجلين في المنصة (دخول تلقائي فوري + إشعار المالك)</h3>
         <div style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
                 <th>الاسم</th>
                 <th>البريد الإلكتروني</th>
+                <th>تاريخ التسجيل</th>
                 <th>الحالة</th>
                 <th>التحكم</th>
               </tr>
@@ -329,12 +335,13 @@
       </div>
 
       <div class="card">
-        <h3>جميع المقررات المسجلة في النظام (رقابة Root)</h3>
+        <h3>جميع المقررات المسجلة في النظام وأرقامها التلقائية</h3>
         <div style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
-                <th>المقرر</th>
+                <th>رقم المقرر التلقائي</th>
+                <th>اسم المقرر</th>
                 <th>الدكتور</th>
                 <th>عدد الطلاب</th>
                 <th>الأيام المتبقية</th>
@@ -368,14 +375,14 @@
 </div>
 
 <footer>
-  جميع الحقوق محفوظة &copy; 2026 منصة <strong>انتظام | ENTEZAM</strong> — تصميم وتطوير: <strong>الباهي عبدالرحمن محمد</strong>
+  جميع الحقوق محفوظة © 2026 منصة <strong>انتظام | ENTEZAM</strong> — تصميم وتطوير: <strong>الباهي عبدالرحمن محمد</strong>
 </footer>
 
 <!-- Firebase SDK -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { getDatabase, ref, set, get, update, remove, onValue, push, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import { getDatabase, ref, set, get, update, remove, onValue, push, off, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyD5zolmR_gWLztoWXIPgTVuxjd0MvSarkQ",
@@ -408,7 +415,7 @@
   let sysSettings = { defaultRadius: 30, absenceLimit: 25, retentionDays: 150, notice: "" };
 
   function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
   }
 
   // التبديل بين بوابة المعلم وبوابة الطالب
@@ -459,7 +466,7 @@
     document.getElementById('btnStopCameraScan').classList.add('hidden');
   }
 
-  // تسجيل الدخول بجوجل مع معالجة الأخطاء بوضوح
+  // تسجيل الدخول بجوجل
   document.getElementById('btnGoogleLogin').addEventListener('click', async () => {
     const errBox = document.getElementById('loginErrorBox');
     errBox.classList.add('hidden');
@@ -488,7 +495,6 @@
     signOut(auth);
   });
 
-  // التحقق هل الرابط خاص بطالب مسح الباركود
   const urlParams = new URLSearchParams(window.location.search);
   const scanCourseId = urlParams.get('c');
   const scanSessionId = urlParams.get('s');
@@ -524,7 +530,7 @@
       if (!user) {
         document.getElementById('landingView').classList.remove('hidden');
         document.getElementById('dashboardView').classList.add('hidden');
-        document.getElementById('pendingView').classList.add('hidden');
+        document.getElementById('suspendedView').classList.add('hidden');
         document.getElementById('userControls').classList.add('hidden');
         return;
       }
@@ -537,18 +543,20 @@
       const docRef = ref(db, `doctors/${user.uid}`);
       const snap = await get(docRef);
 
+      // أي مستخدم يسجل حساب جديد يُعتمد تلقائياً (approved: true) ويُعلّم بـ seenByRoot: false ليظهر إشعار للمالك
       if (!snap.exists()) {
         await set(docRef, {
           name: user.displayName,
           email: user.email,
-          approved: isRoot ? true : false,
+          approved: true,
+          seenByRoot: isRoot ? true : false,
           createdAt: Date.now()
         });
       }
 
       const docData = (await get(docRef)).val();
-      if (!docData.approved && !isRoot) {
-        document.getElementById('pendingView').classList.remove('hidden');
+      if (docData && docData.approved === false && !isRoot) {
+        document.getElementById('suspendedView').classList.remove('hidden');
         return;
       }
 
@@ -574,6 +582,7 @@
     } else if (tab === 'root') {
       document.getElementById('secRoot').classList.remove('hidden');
       document.getElementById('tabRoot').classList.add('active');
+      markAllDoctorsSeenByRoot();
     }
   }
 
@@ -611,6 +620,7 @@
         const expiresAt = c.expiresAt || (c.createdAt + retentionMs);
         const daysLeft = Math.ceil((expiresAt - now) / (1000 * 60 * 60 * 24));
         const studentCount = c.students ? Object.keys(c.students).length : 0;
+        const autoNum = c.courseNumber || 'ENT-1000';
 
         if (now > expiresAt && (c.doctorId === currentUser.uid || isRoot)) {
           await remove(ref(db, `courses/${cid}`));
@@ -621,7 +631,8 @@
         if (isRoot && rootCoursesTbody) {
           rootCoursesTbody.innerHTML += `
             <tr>
-              <td>${escapeHtml(c.name)} (${escapeHtml(c.code)})</td>
+              <td><span class="badge badge-info">${escapeHtml(autoNum)}</span></td>
+              <td>${escapeHtml(c.name)} ${c.code ? `(${escapeHtml(c.code)})` : ''}</td>
               <td>${escapeHtml(c.doctorName)}</td>
               <td>${studentCount}</td>
               <td>${daysLeft} يوم</td>
@@ -638,15 +649,18 @@
         currentCourses[cid] = c;
 
         const warnHtml = daysLeft <= 15
-          ? `<div class="badge badge-danger" style="margin-bottom:10px; display:inline-block;">تنبيه: سيُحذف تلقائياً خلال ${daysLeft} يوم — حمّل الأرشيف</div>`
+          ? `<div class="badge badge-danger" style="margin-bottom:10px; display:inline-block;">تنبيه: سيُحذف تلقائياً خلال ${daysLeft} يوم</div>`
           : `<div style="font-size:12px; color:var(--muted); margin-bottom:10px;">متبقي ${daysLeft} يوم على الأرشفة التلقائية</div>`;
 
         const card = document.createElement('div');
         card.className = 'card';
         card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span class="badge badge-info">رقم المقرر: ${escapeHtml(autoNum)}</span>
+          </div>
           ${warnHtml}
           <h3 style="margin:0 0 6px;">${escapeHtml(c.name)}</h3>
-          <p style="color:var(--muted); font-size:13px; margin:0 0 12px;">${escapeHtml(c.code)} | ${escapeHtml(c.level)}</p>
+          <p style="color:var(--muted); font-size:13px; margin:0 0 12px;">${c.code ? escapeHtml(c.code) + ' | ' : ''}${escapeHtml(c.level)}</p>
           <p style="font-size:13px; font-weight:700;">الطلاب المسجلون: ${studentCount} طالب</p>
           <button type="button" class="btn btn-primary btn-sm" onclick="openCourseManage('${cid}')">إدارة المقرر والغياب</button>
         `;
@@ -669,7 +683,7 @@
     const sel = document.getElementById('copySourceCourse');
     sel.innerHTML = '';
     Object.entries(currentCourses).forEach(([cid, c]) => {
-      sel.innerHTML += `<option value="${cid}">${escapeHtml(c.name)} (${escapeHtml(c.code)})</option>`;
+      sel.innerHTML += `<option value="${cid}">${escapeHtml(c.courseNumber || '')} - ${escapeHtml(c.name)}</option>`;
     });
   }
 
@@ -730,43 +744,63 @@
     });
   }
 
+  // توليد رقم تسلسلي تلقائي للمقرر (ENT-1001, ENT-1002, ...)
+  async function generateNextCourseNumber() {
+    const counterRef = ref(db, 'counters/courseSeq');
+    const result = await runTransaction(counterRef, (currentVal) => {
+      return (currentVal || 1000) + 1;
+    });
+    return `ENT-${result.snapshot.val()}`;
+  }
+
   document.getElementById('btnCreateCourse').addEventListener('click', async () => {
     const name = document.getElementById('cName').value.trim();
     const code = document.getElementById('cCode').value.trim();
     const level = document.getElementById('cLevel').value.trim();
     const mode = document.getElementById('importMode').value;
 
-    if (!name || !code) return alert("يرجى إدخال اسم وكود المقرر.");
+    if (!name) return alert("يرجى إدخال اسم المقرر.");
 
-    let studentsObj = {};
-    if (mode === 'file') {
-      parsedStudentsBuffer.forEach(s => { studentsObj[s.code] = { name: s.name }; });
-    } else if (mode === 'copy') {
-      const srcId = document.getElementById('copySourceCourse').value;
-      if (srcId && currentCourses[srcId]?.students) {
-        studentsObj = JSON.parse(JSON.stringify(currentCourses[srcId].students));
+    const btn = document.getElementById('btnCreateCourse');
+    btn.disabled = true;
+
+    try {
+      const autoCourseNumber = await generateNextCourseNumber();
+      let studentsObj = {};
+      if (mode === 'file') {
+        parsedStudentsBuffer.forEach(s => { studentsObj[s.code] = { name: s.name }; });
+      } else if (mode === 'copy') {
+        const srcId = document.getElementById('copySourceCourse').value;
+        if (srcId && currentCourses[srcId]?.students) {
+          studentsObj = JSON.parse(JSON.stringify(currentCourses[srcId].students));
+        }
       }
+
+      const retentionMs = (sysSettings.retentionDays || 150) * 24 * 60 * 60 * 1000;
+      const newCourseRef = push(ref(db, 'courses'));
+      await set(newCourseRef, {
+        courseNumber: autoCourseNumber,
+        name, code, level,
+        doctorId: currentUser.uid,
+        doctorName: currentUser.displayName,
+        openEnrollment: mode === 'open',
+        createdAt: Date.now(),
+        expiresAt: Date.now() + retentionMs,
+        students: studentsObj
+      });
+
+      document.getElementById('cName').value = '';
+      document.getElementById('cCode').value = '';
+      document.getElementById('cLevel').value = '';
+      document.getElementById('parsedPreview').classList.add('hidden');
+      parsedStudentsBuffer = [];
+      alert(`تم إنشاء المقرر بنجاح برقم تعريفي تلقائي: ${autoCourseNumber}`);
+      switchTab('courses');
+    } catch (err) {
+      alert("حدث خطأ أثناء إنشاء المقرر: " + err.message);
+    } finally {
+      btn.disabled = false;
     }
-
-    const retentionMs = (sysSettings.retentionDays || 150) * 24 * 60 * 60 * 1000;
-    const newCourseRef = push(ref(db, 'courses'));
-    await set(newCourseRef, {
-      name, code, level,
-      doctorId: currentUser.uid,
-      doctorName: currentUser.displayName,
-      openEnrollment: mode === 'open',
-      createdAt: Date.now(),
-      expiresAt: Date.now() + retentionMs,
-      students: studentsObj
-    });
-
-    document.getElementById('cName').value = '';
-    document.getElementById('cCode').value = '';
-    document.getElementById('cLevel').value = '';
-    document.getElementById('parsedPreview').classList.add('hidden');
-    parsedStudentsBuffer = [];
-    alert("تم إنشاء المقرر بنجاح!");
-    switchTab('courses');
   });
 
   window.openCourseManage = (cid) => {
@@ -775,7 +809,8 @@
     document.getElementById('secCourseManage').classList.remove('hidden');
 
     const c = currentCourses[cid];
-    document.getElementById('mCourseTitle').textContent = `${c.name} (${c.code})`;
+    document.getElementById('mCourseAutoNum').textContent = `رقم المقرر: ${c.courseNumber || 'ENT-1000'}`;
+    document.getElementById('mCourseTitle').textContent = `${c.name} ${c.code ? `(${c.code})` : ''}`;
     document.getElementById('mCourseMeta').textContent = c.level;
     renderCourseAttendanceTable(cid);
   };
@@ -988,6 +1023,7 @@
       const absent = totalLectures - present;
       const pct = totalLectures > 0 ? Math.round((absent / totalLectures) * 100) : 0;
       summaryRows.push({
+        "رقم المقرر التلقائي": course.courseNumber || '',
         "الكود الجامعي": code,
         "اسم الطالب": st.name,
         "إجمالي المحاضرات": totalLectures,
@@ -1000,6 +1036,7 @@
     });
 
     const metaRows = sessionEntries.map(([sid, sess], idx) => ({
+      "رقم المقرر التلقائي": course.courseNumber || '',
       "رقم المحاضرة": idx + 1,
       "التاريخ": sess.date,
       "التحقق الجغرافي": sess.useGps ? "مفعّل" : "معطّل",
@@ -1012,7 +1049,7 @@
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), "ملخص الحضور");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(matrixRows), "سجل المحاضرات");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(metaRows), "بيانات الجلسات");
-    XLSX.writeFile(wb, `أرشيف_انتظام_${course.code}.xlsx`);
+    XLSX.writeFile(wb, `أرشيف_انتظام_${course.courseNumber || course.code}.xlsx`);
   });
 
   document.getElementById('btnExportPDF').addEventListener('click', async () => {
@@ -1084,10 +1121,10 @@
       <body>
         <div class="header">
           <h1>منصة انتظام | ENTEZAM — كشف الإنذارات والحرمان الرسمي</h1>
-          <p style="margin:6px 0 0;">نسبة الحرمان المعتمدة: ${limit}% | إجمالي المحاضرات المنعقدة: ${totalLectures}</p>
+          <p style="margin:6px 0 0;">رقم المقرر: ${escapeHtml(course.courseNumber || '')} | نسبة الحرمان المعتمدة: ${limit}% | إجمالي المحاضرات: ${totalLectures}</p>
         </div>
         <div class="meta">
-          <span>المقرر: ${escapeHtml(course.name)} (${escapeHtml(course.code)})</span>
+          <span>المقرر: ${escapeHtml(course.name)} ${course.code ? `(${escapeHtml(course.code)})` : ''}</span>
           <span>أستاذ المقرر: د. ${escapeHtml(course.doctorName)}</span>
           <span>التاريخ: ${new Date().toISOString().split('T')[0]}</span>
         </div>
@@ -1130,7 +1167,7 @@
       const course = courseSnap.val();
       const sess = sessSnap.val();
 
-      document.getElementById('stCourseName').textContent = `${course.name} (${course.code})`;
+      document.getElementById('stCourseName').textContent = `${course.name} (${course.courseNumber || course.code})`;
       document.getElementById('stSessionMeta').textContent = `د. ${course.doctorName} | تاريخ المحاضرة: ${sess.date}`;
 
       if (!sess.active) {
@@ -1258,27 +1295,54 @@
     document.getElementById('stAlertBox').innerHTML = `<div class="alert alert-danger">${msg}</div>`;
   }
 
-  // ================= صلاحيات الإدارة العليا (Root) =================
+  // ================= صلاحيات الإدارة العليا (Root) وإشعار المسجلين الجدد =================
+  let cachedDoctors = {};
   function loadRootData() {
     onValue(ref(db, 'doctors'), (snap) => {
       const tbody = document.getElementById('rootDoctorsTable');
+      const badge = document.getElementById('newDoctorsBadge');
       tbody.innerHTML = '';
-      if (!snap.exists()) return;
-      Object.entries(snap.val()).forEach(([uid, d]) => {
+      cachedDoctors = snap.exists() ? snap.val() : {};
+      let unseenCount = 0;
+
+      Object.entries(cachedDoctors).forEach(([uid, d]) => {
+        if (d.seenByRoot === false) unseenCount++;
+        const regDate = d.createdAt ? new Date(d.createdAt).toLocaleString('ar-EG') : '-';
+        const isApproved = d.approved !== false;
+        const newTag = d.seenByRoot === false ? `<span class="badge badge-danger" style="margin-right:6px;">جديد</span>` : '';
+
         tbody.innerHTML += `
           <tr>
-            <td>${escapeHtml(d.name)}</td>
+            <td>${escapeHtml(d.name)} ${newTag}</td>
             <td>${escapeHtml(d.email)}</td>
-            <td>${d.approved ? '<span class="badge badge-ok">مفعّل</span>' : '<span class="badge badge-warn">معلق</span>'}</td>
+            <td style="font-size:12px;">${regDate}</td>
+            <td>${isApproved ? '<span class="badge badge-ok">نشط تلقائياً</span>' : '<span class="badge badge-danger">موقوف</span>'}</td>
             <td>
-              <button type="button" class="btn btn-sm ${d.approved ? 'btn-danger' : 'btn-accent'}" onclick="toggleDoctorApproval('${uid}', ${!d.approved})">
-                ${d.approved ? 'إيقاف الحساب' : 'اعتماد وتفعيل'}
-              </button>
+              ${d.email.toLowerCase() !== ROOT_EMAIL.toLowerCase() ? `
+                <button type="button" class="btn btn-sm ${isApproved ? 'btn-danger' : 'btn-accent'}" onclick="toggleDoctorApproval('${uid}', ${!isApproved})">
+                  ${isApproved ? 'إيقاف الحساب' : 'إعادة تفعيل'}
+                </button>
+              ` : '<span class="badge badge-info">المالك (Root)</span>'}
             </td>
           </tr>
         `;
       });
+
+      if (unseenCount > 0) {
+        badge.textContent = `${unseenCount} جديد`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
     });
+  }
+
+  async function markAllDoctorsSeenByRoot() {
+    for (const [uid, d] of Object.entries(cachedDoctors)) {
+      if (d.seenByRoot === false) {
+        await update(ref(db, `doctors/${uid}`), { seenByRoot: true });
+      }
+    }
   }
 
   window.toggleDoctorApproval = (uid, status) => update(ref(db, `doctors/${uid}`), { approved: status });

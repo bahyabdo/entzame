@@ -578,6 +578,9 @@
   var activePendingRef = null;
   var liveMap = {};
   var liveTimer = null;
+  var activeLocKey = null;
+  var COURSE_KEYS = ["name", "courseNumber", "code", "doctorName", "openEnrollment"];
+  var SESS_KEYS = ["active", "token", "prevToken", "date", "useGps", "lat", "lng", "radius", "strictDevice", "acc"];
   var countdownTimer = null;
   var html5QrScanner = null;
   var parsedStudentsBuffer = [];
@@ -859,10 +862,10 @@
     });
 
     var pinKey = urlParams.get("k");
-    if (urlParams.get("pin") && scanCourseId && scanSessionId && pinKey) {
+    if (urlParams.get("pin") && pinKey) {
       hideEl("landingView");
       showEl("pinView");
-      byId("btnPinLoc").addEventListener("click", function() { pinLocation(scanCourseId, scanSessionId, pinKey); });
+      byId("btnPinLoc").addEventListener("click", function() { pinLocation(pinKey); });
     } else if (scanCourseId && scanSessionId && scanToken) {
       hideEl("landingView");
       showEl("studentView");
@@ -1344,7 +1347,16 @@
       });
 
       startQrRotationSchedule(initialToken);
-      if (useGps) renderPinQr(locKey, acc);
+      if (useGps) {
+        renderPinQr(locKey, acc);
+        activeLocKey = locKey;
+        db.ref("pins/" + locKey).on("value", function(ps) {
+          var v = ps.val();
+          if (!v || !activeSessionId) return;
+          db.ref("sessions/" + activeCourseId + "/" + activeSessionId).update({ useGps: true, lat: v.lat, lng: v.lng, acc: v.acc });
+          byId("gpsStatus").textContent = "تم تثبيت الموقع من هاتف الدكتور (دقة ±" + Math.round(v.acc) + " م)";
+        });
+      }
 
       activeAttendeesRef = db.ref("sessions/" + activeCourseId + "/" + activeSessionId + "/attendees");
       liveMap = {};
@@ -1391,25 +1403,20 @@
     }
   }
 
-  async function pinLocation(cid, sid, key) {
+  async function pinLocation(key) {
     var msg = byId("pinMsg");
     var btn = byId("btnPinLoc");
     btn.disabled = true;
     msg.textContent = "جاري التقاط الموقع بدقة عالية...";
-    try {
-      var base = "sessions/" + cid + "/" + sid;
-      var k = await db.ref(base + "/locKey").once("value");
-      if (!k.exists() || k.val() !== key) { btn.disabled = false; msg.textContent = "رابط التثبيت غير صالح."; return; }
-      navigator.geolocation.getCurrentPosition(async function(pos) {
-        try {
-          await db.ref(base).update({ useGps: true, lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy });
-          msg.textContent = "تم تثبيت موقع القاعة (دقة ±" + Math.round(pos.coords.accuracy) + " م). يمكنك إغلاق الصفحة.";
-        } catch (e) { btn.disabled = false; msg.textContent = "Error: " + e.message; }
-      }, function() {
-        btn.disabled = false;
-        msg.textContent = "تعذر الوصول للموقع. فعّل GPS في الهاتف وأعد المحاولة.";
-      }, { enableHighAccuracy: true, timeout: 20000 });
-    } catch (e) { btn.disabled = false; msg.textContent = "Error: " + e.message; }
+    navigator.geolocation.getCurrentPosition(async function(pos) {
+      try {
+        await db.ref("pins/" + key).set({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, t: Date.now() });
+        msg.textContent = "تم تثبيت موقع القاعة (دقة ±" + Math.round(pos.coords.accuracy) + " م). يمكنك إغلاق الصفحة.";
+      } catch (e) { btn.disabled = false; msg.textContent = "Error: " + e.message; }
+    }, function() {
+      btn.disabled = false;
+      msg.textContent = "تعذر الوصول للموقع. فعّل GPS في الهاتف وأعد المحاولة.";
+    }, { enableHighAccuracy: true, timeout: 20000 });
   }
 
   function renderPinQr(key, acc) {
@@ -1458,6 +1465,11 @@
     if (activePendingRef) {
       activePendingRef.off();
       activePendingRef = null;
+    }
+    if (activeLocKey) {
+      db.ref("pins/" + activeLocKey).off();
+      db.ref("pins/" + activeLocKey).remove().catch(function() {});
+      activeLocKey = null;
     }
     if (activeSessionId) {
       await db.ref("sessions/" + activeCourseId + "/" + activeSessionId).update({ active: false });
@@ -1718,8 +1730,6 @@
     setTimeout(function() { printWin.print(); }, 400);
   }
 
-  var COURSE_KEYS = ["name", "courseNumber", "code", "doctorName", "openEnrollment"];
-  var SESS_KEYS = ["active", "token", "prevToken", "date", "useGps", "lat", "lng", "radius", "strictDevice", "acc"];
   async function readLite(path, keys) {
     var snaps = await Promise.all(keys.map(function(k) { return db.ref(path + "/" + k).once("value"); }));
     var o = {}, any = false;

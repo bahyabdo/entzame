@@ -107,7 +107,7 @@
     .badge-warn { background: #fef3c7; color: #92400e; }
     .badge-danger { background: #fee2e2; color: #991b1b; }
     .badge-info { background: #e0f2fe; color: #075985; }
-    .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; align-items: center; }
     .tab { padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; color: var(--muted); }
     .tab.active { background: var(--primary); color: #fff; }
     table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
@@ -255,6 +255,7 @@
       <div class="tab active" id="tabCourses" onclick="switchTab('courses')">مقرراتي الدراسية</div>
       <div class="tab" id="tabNewCourse" onclick="switchTab('newCourse')">+ إضافة مقرر جديد</div>
       <div class="tab hidden" id="tabRoot" onclick="switchTab('root')">لوحة الإدارة العليا (Root) <span id="newDoctorsBadge" class="badge badge-danger hidden" style="margin-right:6px;">0</span></div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="refreshCoursesList()" style="margin-right:auto;">تحديث القائمة</button>
     </div>
 
     <div id="secCourses">
@@ -322,8 +323,8 @@
           <div style="background:#f8fafc; padding:12px 14px; border-radius:10px; border:1px solid var(--border);">
             <label for="qrIntervalSelect" style="font-weight:700; font-size:13px; display:block;">مدة تحديث رمز الباركود (QR):</label>
             <select id="qrIntervalSelect" onchange="appChangeQrInterval()" style="margin-top:6px; margin-bottom:0; background:#fff;">
-              <option value="10" selected>متغير كل 10 ثوانٍ (حماية عالية)</option>
-              <option value="20">متغير كل 20 ثانية</option>
+              <option value="10">متغير كل 10 ثوانٍ (حماية قصوى)</option>
+              <option value="20" selected>متغير كل 20 ثانية (موصى به للكلية)</option>
               <option value="30">متغير كل 30 ثانية</option>
               <option value="45">متغير كل 45 ثانية</option>
               <option value="60">متغير كل 60 ثانية (دقيقة)</option>
@@ -336,8 +337,8 @@
           <div id="liveSessionGrid" class="grid" style="grid-template-columns: 1fr 1fr; align-items:center;">
             <div id="qrBox">
               <div id="qrcode"></div>
-              <p id="qrModeTitle" style="margin:12px 0 4px; font-weight:700; color:var(--primary);">يتجدد الباركود تلقائياً كل 10 ثوانٍ</p>
-              <span id="qrCountdown" class="badge badge-warn">تحديث خلال 10 ثوانٍ</span>
+              <p id="qrModeTitle" style="margin:12px 0 4px; font-weight:700; color:var(--primary);">يتجدد الباركود تلقائياً كل 20 ثانية</p>
+              <span id="qrCountdown" class="badge badge-warn">تحديث خلال 20 ثانية</span>
             </div>
             <div>
               <h3>حالة الجلسة والنطاق</h3>
@@ -456,7 +457,7 @@
 </div>
 
 <footer>
-  جميع الحقوق محفوظة &copy; 2026 منصة <strong>انتظام | ENTEZAM</strong> — تصميم وتطوير: <strong>الباهي عبدالرحمن محمد</strong>
+  جميع الحقوق محفوظة © 2026 منصة <strong>انتظام | ENTEZAM</strong> — تصميم وتطوير: <strong>الباهي عبدالرحمن محمد</strong>
 </footer>
 
 <script>
@@ -477,6 +478,7 @@
   var db = null;
   var googleProvider = null;
   var currentUser = null;
+  var currentIsRoot = false;
   var currentCourses = {};
   var activeCourseId = null;
   var activeSessionId = null;
@@ -491,11 +493,11 @@
 
   function escapeHtml(str) {
     return String(str || "").replace(/[&<>"']/g, function(m) {
-      if (m === "&") return "&amp;";
-      if (m === "<") return "&lt;";
-      if (m === ">") return "&gt;";
-      if (m === '"') return "&quot;";
-      return "&#39;";
+      if (m === "&") return "&";
+      if (m === "<") return "<";
+      if (m === ">") return ">";
+      if (m === '"') return """;
+      return "'";
     });
   }
 
@@ -530,6 +532,7 @@
     if (tab === "courses") {
       document.getElementById("secCourses").classList.remove("hidden");
       document.getElementById("tabCourses").classList.add("active");
+      loadDoctorCourses(currentIsRoot);
     } else if (tab === "newCourse") {
       document.getElementById("secNewCourse").classList.remove("hidden");
       document.getElementById("tabNewCourse").classList.add("active");
@@ -537,8 +540,15 @@
     } else if (tab === "root") {
       document.getElementById("secRoot").classList.remove("hidden");
       document.getElementById("tabRoot").classList.add("active");
+      loadDoctorCourses(true);
+      loadRootData();
       appMarkDoctorsSeen();
     }
+  }
+
+  function refreshCoursesList() {
+    loadDoctorCourses(currentIsRoot);
+    if (currentIsRoot) loadRootData();
   }
 
   function toggleImportSource() {
@@ -704,7 +714,7 @@
     var scanSessionId = urlParams.get("s");
     var scanToken = urlParams.get("t");
 
-    db.ref("system_settings").on("value", function(snap) {
+    db.ref("system_settings").once("value", function(snap) {
       if (snap.exists()) {
         sysSettings = Object.assign({}, sysSettings, snap.val());
         var banner = document.getElementById("globalNoticeBanner");
@@ -740,7 +750,7 @@
         document.getElementById("userControls").classList.remove("hidden");
         document.getElementById("userNameDisplay").textContent = displayName;
 
-        var isRoot = user.email.toLowerCase() === ROOT_EMAIL.toLowerCase();
+        currentIsRoot = user.email.toLowerCase() === ROOT_EMAIL.toLowerCase();
         var docRef = db.ref("doctors/" + user.uid);
         var snap = await docRef.once("value");
 
@@ -749,23 +759,23 @@
             name: displayName,
             email: user.email,
             approved: true,
-            seenByRoot: isRoot ? true : false,
+            seenByRoot: currentIsRoot ? true : false,
             createdAt: Date.now()
           });
         }
 
         var docData = (await docRef.once("value")).val();
-        if (docData && docData.approved === false && !isRoot) {
+        if (docData && docData.approved === false && !currentIsRoot) {
           document.getElementById("suspendedView").classList.remove("hidden");
           return;
         }
 
         document.getElementById("dashboardView").classList.remove("hidden");
-        if (isRoot) {
+        if (currentIsRoot) {
           document.getElementById("tabRoot").classList.remove("hidden");
           loadRootData();
         }
-        loadDoctorCourses(isRoot);
+        loadDoctorCourses(currentIsRoot);
       });
     }
   } catch (initErr) {
@@ -782,8 +792,9 @@
     switchTab("courses");
   }
 
-  function loadDoctorCourses(isRoot) {
-    db.ref("courses").on("value", async function(snap) {
+  async function loadDoctorCourses(isRoot) {
+    try {
+      var snap = await db.ref("courses").once("value");
       var container = document.getElementById("coursesList");
       var rootCoursesTbody = document.getElementById("rootCoursesTable");
       container.innerHTML = "";
@@ -855,10 +866,12 @@
       if (!hasMyCourses) {
         container.innerHTML = '<p style="color:var(--muted);">لا توجد مقررات مسجلة باسمك بعد. اضغط على "+ إضافة مقرر جديد".</p>';
       }
-    });
+    } catch (err) {
+      console.error(err);
+    }
   }
 
-  document.addEventListener("click", function(e) {
+  document.addEventListener("click", async function(e) {
     var manageBtn = e.target.closest("[data-manage-cid]");
     if (manageBtn) {
       openCourseManage(manageBtn.getAttribute("data-manage-cid"));
@@ -870,16 +883,19 @@
       var cid = actionBtn.getAttribute("data-cid");
       if (act === "extend") {
         var exp = Number(actionBtn.getAttribute("data-exp"));
-        db.ref("courses/" + cid).update({ expiresAt: exp + (60 * 24 * 60 * 60 * 1000) });
+        await db.ref("courses/" + cid).update({ expiresAt: exp + (60 * 24 * 60 * 60 * 1000) });
+        loadDoctorCourses(currentIsRoot);
       } else if (act === "delete") {
         if (confirm("هل أنت متأكد من حذف هذا المقرر وسجلاته نهائياً؟")) {
-          db.ref("courses/" + cid).remove();
-          db.ref("sessions/" + cid).remove();
+          await db.ref("courses/" + cid).remove();
+          await db.ref("sessions/" + cid).remove();
+          loadDoctorCourses(currentIsRoot);
         }
       } else if (act === "toggleDoc") {
         var uid = actionBtn.getAttribute("data-uid");
         var nextStatus = actionBtn.getAttribute("data-status") === "true";
-        db.ref("doctors/" + uid).update({ approved: nextStatus });
+        await db.ref("doctors/" + uid).update({ approved: nextStatus });
+        loadRootData();
       } else if (act === "manualCheckIn") {
         var stCode = actionBtn.getAttribute("data-code");
         manualCheckIn(stCode);
@@ -1443,7 +1459,7 @@
         }
         if (Object.values(attendees).some(function(a) { return a.d === deviceId; })) {
           btn.disabled = false;
-          return showStudentError("هذا الهاتف استُخدم بالفعل لتسجيل طالب آخر في هذه المحاضرة.");
+          return showStudentError("هذا الهاتف استُخدم بالفعل لتسجيل طالب آخر في هذه المحاضرة (حتى مع تغيير المتصفح).");
         }
 
         if (course.openEnrollment && (!course.students || !course.students[code])) {
@@ -1462,6 +1478,9 @@
         document.getElementById("stForm").classList.add("hidden");
         document.getElementById("stAlertBox").innerHTML =
           '<div class="alert" style="background:#dcfce7; color:#166534;">تم تسجيل حضورك بنجاح في مقرر <strong>' + escapeHtml(course.name) + "</strong>!</div>";
+        
+        // قطع اتصال الطالب بالخادم بعد نجاح التسجيل فقط لتوفير السعة لباقي الطلاب
+        db.goOffline();
       };
 
       if (sess.useGps && sess.lat && sess.lng) {
@@ -1494,11 +1513,11 @@
     var R = 6371e3;
     var p1 = lat1 * Math.PI / 180, p2 = lat2 * Math.PI / 180;
     var dp = (lat2 - lat1) * Math.PI / 180, dl = (lon2 - lon1) * Math.PI / 180;
-    var a = Math.sin(dp/2) * Math.sin(dp/2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl/2) * Math.sin(dl/2);
+    var a = Math.sin(dp/2)*Math.sin(dp/2) + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);
     return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
   }
 
-function getDeviceFingerprint() {
+  function getDeviceFingerprint() {
     var gpuInfo = "NO_GPU";
     try {
       var glCanvas = document.createElement("canvas");
@@ -1548,8 +1567,9 @@ function getDeviceFingerprint() {
     document.getElementById("stAlertBox").innerHTML = '<div class="alert alert-danger">' + msg + "</div>";
   }
 
-  function loadRootData() {
-    db.ref("doctors").on("value", function(snap) {
+  async function loadRootData() {
+    try {
+      var snap = await db.ref("doctors").once("value");
       var tbody = document.getElementById("rootDoctorsTable");
       var badge = document.getElementById("newDoctorsBadge");
       tbody.innerHTML = "";
@@ -1584,7 +1604,9 @@ function getDeviceFingerprint() {
       } else {
         badge.classList.add("hidden");
       }
-    });
+    } catch (err) {
+      console.error(err);
+    }
   }
 
   async function appMarkDoctorsSeen() {

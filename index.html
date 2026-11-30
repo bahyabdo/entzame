@@ -333,6 +333,14 @@
           </div>
         </div>
 
+        <div class="checkbox-row" style="margin-top:12px; margin-bottom:0;">
+          <input type="checkbox" id="strictDeviceToggle" checked />
+          <div>
+            <label for="strictDeviceToggle" style="font-weight:700; cursor:pointer;">وضع الحماية الصارم للأجهزة</label>
+            <div style="font-size:12px; color:var(--muted);">عند تطابق جهاز الطالب مع جهاز زميل (نفس الهاتف بمتصفح آخر، أو نفس الطراز) لا يُسجَّل تلقائياً، بل يصلك طلب "قبول / رفض" في شاشة الجلسة. عند الإلغاء يُسجَّل مع علامة "مشتبه".</div>
+          </div>
+        </div>
+
         <div id="liveSessionPanel" class="hidden" style="margin-top:20px; padding-top:20px; border-top:2px solid var(--border);">
           <div id="liveSessionGrid" class="grid" style="grid-template-columns: 1fr 1fr; align-items:center;">
             <div id="qrBox">
@@ -351,6 +359,8 @@
                 <span>الحضور المسجل في هذه المحاضرة: </span>
                 <strong id="liveCount" style="font-size:22px; color:var(--primary);">0</strong> طالب
               </div>
+              <div id="pendingBox" class="hidden" style="margin-bottom:12px;"></div>
+              <div id="susBox" class="alert alert-danger hidden" style="font-size:13px;"></div>
               <button type="button" class="btn btn-danger" id="btnStopSession">إغلاق جلسة الغياب نهائياً</button>
             </div>
           </div>
@@ -462,6 +472,7 @@
 
 <script>
   var MSG = {
+    pendingSent: "جهازك يطابق جهاز زميل (قد يكون نفس طراز الهاتف)، فتم إرسال طلبك للدكتور. سيظهر حضورك بعد موافقته.",
     camLoading: "مكتبة الكاميرا قيد التحميل، انتظر ثانية ثم أعد المحاولة.",
     camErr: "تعذر فتح الكاميرا: تأكد من السماح للمتصفح بالكاميرا، أو امسح الباركود بكاميرا هاتفك مباشرة.",
     noConn: "الخادم غير متصل. حدّث الصفحة.",
@@ -514,7 +525,7 @@
     enterStCode: "يرجى إدخال الكود الجامعي.",
     notEnrolled: "كودك الجامعي غير مدرج في قائمة هذا المقرر. راجع دكتور المادة.",
     alreadyAttended: "تم تسجيل حضورك مسبقاً في هذه المحاضرة.",
-    hwUsed: "هذا الهاتف استُخدم بالفعل لتسجيل طالب آخر في هذه المحاضرة (حتى مع تغيير المتصفح).",
+    hwUsed: "هذا الهاتف استُخدم بالفعل لتسجيل طالب آخر في هذه المحاضرة (حتى مع تغيير المتصفح). إن كان هذا خطأ فراجع الدكتور للتحضير اليدوي.",
     enterQuadName: "يرجى كتابة اسمك الرباعي للتسجيل في القائمة.",
     regSuccess: "تم تسجيل حضورك بنجاح في مقرر: ",
     outOfRange: "أنت خارج النطاق الجغرافي للقاعة! المسافة الحالية بالامتار: ",
@@ -551,6 +562,10 @@
   var activeSessionId = null;
   var activeAttendeesRef = null;
   var qrTimer = null;
+  var currentToken = null;
+  var activePendingRef = null;
+  var liveMap = {};
+  var liveTimer = null;
   var countdownTimer = null;
   var html5QrScanner = null;
   var parsedStudentsBuffer = [];
@@ -880,7 +895,7 @@
 
   async function loadDoctorCourses(isRoot) {
     try {
-      var snap = await db.ref("courses").once("value");
+      var snap = await (isRoot ? db.ref("courses") : db.ref("courses").orderByChild("doctorId").equalTo(currentUser.uid)).once("value");
       var container = byId("coursesList");
       var rootCoursesTbody = byId("rootCoursesTable");
       container.innerHTML = "";
@@ -1057,6 +1072,10 @@
         var nextStatus = actionBtn.getAttribute("data-status") === "true";
         await db.ref("doctors/" + uid).update({ approved: nextStatus });
         loadRootData();
+      } else if (act === "approvePending") {
+        approvePending(actionBtn.getAttribute("data-code"));
+      } else if (act === "rejectPending") {
+        rejectPending(actionBtn.getAttribute("data-code"));
       } else if (act === "manualCheckIn") {
         var stCode = actionBtn.getAttribute("data-code");
         manualCheckIn(stCode);
@@ -1235,7 +1254,7 @@
     qrTimer = setInterval(async function() {
       if (!activeSessionId) return;
       var newTok = generateToken();
-      await db.ref("sessions/" + activeCourseId + "/" + activeSessionId).update({ token: newTok });
+      await db.ref("sessions/" + activeCourseId + "/" + activeSessionId).update({ token: newTok, prevToken: currentToken });
       renderDynamicQR(newTok);
     }, intervalSec * 1000);
   }
@@ -1243,7 +1262,7 @@
   async function appChangeQrInterval() {
     if (!activeSessionId) return;
     var newTok = generateToken();
-    await db.ref("sessions/" + activeCourseId + "/" + activeSessionId).update({ token: newTok });
+    await db.ref("sessions/" + activeCourseId + "/" + activeSessionId).update({ token: newTok, prevToken: currentToken });
     startQrRotationSchedule(newTok);
   }
 
@@ -1291,6 +1310,7 @@
       await sessionRef.set({
         active: true,
         useGps: useGps,
+        strictDevice: byId("strictDeviceToggle").checked,
         lat: lat, lng: lng,
         radius: Number(byId("radiusSlider").value),
         token: initialToken,
@@ -1301,11 +1321,24 @@
       startQrRotationSchedule(initialToken);
 
       activeAttendeesRef = db.ref("sessions/" + activeCourseId + "/" + activeSessionId + "/attendees");
-      activeAttendeesRef.on("value", function(snap) {
-        var count = snap.exists() ? Object.keys(snap.val()).length : 0;
-        byId("liveCount").textContent = String(count);
-        renderCourseAttendanceTable(activeCourseId);
-      });
+      liveMap = {};
+      var refreshLive = function() {
+        liveTimer = null;
+        var keys = Object.keys(liveMap);
+        byId("liveCount").textContent = String(keys.length);
+        var sus = [];
+        keys.forEach(function(k) { var v = liveMap[k]; if (v && v.sus) sus.push(k + " ↔ " + v.sus); });
+        var sb = byId("susBox");
+        sb.textContent = sus.length ? "⚠ حالات مشتبه بها (نفس الجهاز لكود مختلف): " + sus.join(" ، ") : "";
+        sb.classList.toggle("hidden", !sus.length);
+      };
+      var scheduleLive = function() { if (!liveTimer) liveTimer = setTimeout(refreshLive, 1000); };
+      activeAttendeesRef.on("child_added", function(s) { liveMap[s.key] = s.val(); scheduleLive(); });
+      activeAttendeesRef.on("child_changed", function(s) { liveMap[s.key] = s.val(); scheduleLive(); });
+      activeAttendeesRef.on("child_removed", function(s) { delete liveMap[s.key]; scheduleLive(); });
+      activePendingRef = db.ref("sessions/" + activeCourseId + "/" + activeSessionId + "/pending");
+      activePendingRef.on("value", function(s) { renderPending(s.val()); });
+      renderCourseAttendanceTable(activeCourseId);
     };
 
     if (useGps) {
@@ -1333,12 +1366,15 @@
   }
 
   function generateToken() {
-    return Math.random().toString(36).substring(2, 8).toUpperCase();
+    var a = new Uint8Array(6);
+    crypto.getRandomValues(a);
+    return Array.from(a).map(function(b) { return (b % 36).toString(36); }).join("").toUpperCase();
   }
 
   function renderDynamicQR(token) {
     var qrDiv = byId("qrcode");
     qrDiv.innerHTML = "";
+    currentToken = token;
     var baseUrl = window.location.origin + window.location.pathname;
     var scanUrl = baseUrl + "?c=" + activeCourseId + "&s=" + activeSessionId + "&t=" + token;
     new QRCode(qrDiv, { text: scanUrl, width: 220, height: 220 });
@@ -1357,6 +1393,10 @@
     if (activeAttendeesRef) {
       activeAttendeesRef.off();
       activeAttendeesRef = null;
+    }
+    if (activePendingRef) {
+      activePendingRef.off();
+      activePendingRef = null;
     }
     if (activeSessionId) {
       await db.ref("sessions/" + activeCourseId + "/" + activeSessionId).update({ active: false });
@@ -1449,6 +1489,53 @@
     });
   }
 
+  function renderPending(map) {
+    var box = byId("pendingBox");
+    box.innerHTML = "";
+    var keys = Object.keys(map || {});
+    box.classList.toggle("hidden", !keys.length);
+    if (!keys.length) return;
+    var wrap = document.createElement("div");
+    wrap.className = "alert alert-info";
+    wrap.textContent = "طلبات بانتظار موافقتك (جهاز مطابق لجهاز زميل):";
+    keys.forEach(function(code) {
+      var v = map[code] || {};
+      var row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap;";
+      var sp = document.createElement("span");
+      sp.textContent = code + (v.n ? " - " + v.n : "") + " ↔ " + (v.sus || "");
+      var ok = document.createElement("button");
+      ok.type = "button"; ok.className = "btn btn-accent btn-sm"; ok.textContent = "قبول";
+      ok.setAttribute("data-action", "approvePending"); ok.setAttribute("data-code", code);
+      var no = document.createElement("button");
+      no.type = "button"; no.className = "btn btn-danger btn-sm"; no.textContent = "رفض";
+      no.setAttribute("data-action", "rejectPending"); no.setAttribute("data-code", code);
+      row.appendChild(sp); row.appendChild(ok); row.appendChild(no);
+      wrap.appendChild(row);
+    });
+    box.appendChild(wrap);
+  }
+
+  async function approvePending(code) {
+    if (!activeSessionId) return;
+    var base = "sessions/" + activeCourseId + "/" + activeSessionId;
+    var v = (await db.ref(base + "/pending/" + code).once("value")).val();
+    if (!v) return;
+    var c = currentCourses[activeCourseId] || {};
+    if (v.n && !(c.students && c.students[code])) {
+      await db.ref("courses/" + activeCourseId + "/students/" + code).set({ name: v.n });
+    }
+    await db.ref(base + "/attendees/" + code).transaction(function(cur) {
+      return cur === null ? { t: v.t, d: v.d, p: v.p, appr: true } : undefined;
+    });
+    await db.ref(base + "/pending/" + code).remove();
+  }
+
+  async function rejectPending(code) {
+    if (!activeSessionId) return;
+    await db.ref("sessions/" + activeCourseId + "/" + activeSessionId + "/pending/" + code).remove();
+  }
+
   async function manualCheckIn(code) {
     if (!activeSessionId) return alert(MSG.openSessFirst);
     await db.ref("sessions/" + activeCourseId + "/" + activeSessionId + "/attendees/" + code).set({
@@ -1476,7 +1563,7 @@
         var sess = sPair[1];
         var attended = sess.attendees && sess.attendees[code];
         if (attended) present++;
-        matrixRow["L" + (idx + 1) + "_" + sess.date] = attended ? "Present" : "Absent";
+        matrixRow["L" + (idx + 1) + "_" + sess.date] = attended ? (attended.sus ? "Present (Suspicious)" : "Present") : "Absent";
       });
       var absent = totalLectures - present;
       var pct = totalLectures > 0 ? Math.round((absent / totalLectures) * 100) : 0;
@@ -1570,18 +1657,24 @@
     setTimeout(function() { printWin.print(); }, 400);
   }
 
+  var COURSE_KEYS = ["name", "courseNumber", "code", "doctorName", "openEnrollment"];
+  var SESS_KEYS = ["active", "token", "prevToken", "date", "useGps", "lat", "lng", "radius", "strictDevice"];
+  async function readLite(path, keys) {
+    var snaps = await Promise.all(keys.map(function(k) { return db.ref(path + "/" + k).once("value"); }));
+    var o = {}, any = false;
+    keys.forEach(function(k, i) { if (snaps[i].exists()) { o[k] = snaps[i].val(); any = true; } });
+    return any ? o : null;
+  }
+
   async function initStudentCheckIn(cid, sid, token) {
     try {
-      var courseSnap = await db.ref("courses/" + cid).once("value");
-      var sessSnap = await db.ref("sessions/" + cid + "/" + sid).once("value");
+      var course = await readLite("courses/" + cid, COURSE_KEYS);
+      var sess = await readLite("sessions/" + cid + "/" + sid, SESS_KEYS);
 
-      if (!courseSnap.exists() || !sessSnap.exists()) {
+      if (!course || !sess) {
         hideEl("stForm");
         return showStudentError(MSG.invalidLink);
       }
-
-      var course = courseSnap.val();
-      var sess = sessSnap.val();
 
       byId("stCourseName").textContent = course.name + " (" + (course.courseNumber || course.code || "") + ")";
       byId("stSessionMeta").textContent = (course.doctorName || "") + " | " + (sess.date || "");
@@ -1590,13 +1683,13 @@
         hideEl("stForm");
         return showStudentError(MSG.sessEnded);
       }
-      if (sess.token !== token) {
+      if (sess.token !== token && sess.prevToken !== token) {
         hideEl("stForm");
         return showStudentError(MSG.qrExpired);
       }
 
       var lockKey = "entezam_lock_" + sid;
-      if (localStorage.getItem(lockKey)) {
+      if (localStorage.getItem(lockKey) || document.cookie.indexOf(lockKey + "=") !== -1) {
         hideEl("stForm");
         return showStudentError(MSG.deviceLocked);
       }
@@ -1604,6 +1697,7 @@
       if (course.openEnrollment) {
         showEl("stNameBox");
       }
+      db.goOffline(); // تحرير الاتصال حتى يضغط الطالب "تأكيد"
     } catch (e) {
       showStudentError("Error: " + e.message);
     }
@@ -1619,50 +1713,80 @@
     var stName = byId("stNameInput").value.trim();
     if (!code) return alert(MSG.enterStCode);
 
+    db.goOnline();
     var btn = byId("btnSubmitStudent");
     btn.disabled = true;
 
     try {
-      var courseSnap = await db.ref("courses/" + scanCourseId).once("value");
-      var sessSnap = await db.ref("sessions/" + scanCourseId + "/" + scanSessionId).once("value");
-      var course = courseSnap.val();
-      var sess = sessSnap.val();
+      var course = await readLite("courses/" + scanCourseId, COURSE_KEYS);
+      var sess = await readLite("sessions/" + scanCourseId + "/" + scanSessionId, SESS_KEYS);
+      if (!course || !sess) {
+        btn.disabled = false;
+        return showStudentError(MSG.invalidLink);
+      }
+      var stExists = (await db.ref("courses/" + scanCourseId + "/students/" + code).once("value")).exists();
 
-      if (!sess.active || sess.token !== scanToken) {
+      if (!sess.active || (sess.token !== scanToken && sess.prevToken !== scanToken)) {
         btn.disabled = false;
         return showStudentError(MSG.qrExpired);
       }
 
-      if (!course.openEnrollment && (!course.students || !course.students[code])) {
+      if (!course.openEnrollment && !stExists) {
         btn.disabled = false;
         return showStudentError(MSG.notEnrolled);
       }
 
       var completeRegistration = async function() {
-        var deviceId = getDeviceFingerprint();
-        var attendees = sess.attendees || {};
-        if (attendees[code]) {
+        var deviceId = await getDeviceFingerprint();
+        var persistId = getPersistentDeviceId();
+        var sref = db.ref("sessions/" + scanCourseId + "/" + scanSessionId);
+        var strict = sess.strictDevice !== false;
+        var claimed = [];
+        var fail = function(msg) {
+          claimed.forEach(function(r) { r.remove().catch(function() {}); });
           btn.disabled = false;
-          return showStudentError(MSG.alreadyAttended);
-        }
-        if (Object.values(attendees).some(function(a) { return a.d === deviceId; })) {
-          btn.disabled = false;
-          return showStudentError(MSG.hwUsed);
+          return showStudentError(msg);
+        };
+        var claim = async function(path, val) {
+          var r = await sref.child(path).transaction(function(cur) { return cur === null ? val : undefined; });
+          if (r.committed) claimed.push(sref.child(path));
+          return r;
+        };
+
+        var rp = await claim("devices/P_" + persistId, code);
+        if (!rp.committed) return fail(rp.snapshot.val() === code ? MSG.alreadyAttended : MSG.hwUsed);
+
+        var suspect = null;
+        var rh = await claim("devices/" + deviceId, code);
+        if (!rh.committed && rh.snapshot.val() !== code) {
+          suspect = rh.snapshot.val();
+          if (strict) {
+            await sref.child("pending/" + code).set({ t: Date.now(), d: deviceId, p: persistId, sus: suspect, n: stName || null });
+            try { localStorage.setItem("entezam_lock_" + scanSessionId, code); } catch (e) {}
+            document.cookie = "entezam_lock_" + scanSessionId + "=1; max-age=86400; path=/; SameSite=Lax";
+            hideEl("stForm");
+            var pDiv = document.createElement("div");
+            pDiv.className = "alert alert-info";
+            pDiv.textContent = MSG.pendingSent;
+            byId("stAlertBox").innerHTML = "";
+            byId("stAlertBox").appendChild(pDiv);
+            db.goOffline();
+            return;
+          }
         }
 
-        if (course.openEnrollment && (!course.students || !course.students[code])) {
-          if (!stName) {
-            btn.disabled = false;
-            return alert(MSG.enterQuadName);
-          }
+        if (course.openEnrollment && !stExists) {
+          if (!stName) return fail(MSG.enterQuadName);
           await db.ref("courses/" + scanCourseId + "/students/" + code).set({ name: stName });
         }
 
-        await db.ref("sessions/" + scanCourseId + "/" + scanSessionId + "/attendees/" + code).set({
-          t: Date.now(), d: deviceId
+        var ra = await sref.child("attendees/" + code).transaction(function(cur) {
+          return cur === null ? { t: Date.now(), d: deviceId, p: persistId, sus: suspect } : undefined;
         });
+        if (!ra.committed) return fail(MSG.alreadyAttended);
 
-        localStorage.setItem("entezam_lock_" + scanSessionId, code);
+        try { localStorage.setItem("entezam_lock_" + scanSessionId, code); } catch (e) {}
+        document.cookie = "entezam_lock_" + scanSessionId + "=1; max-age=86400; path=/; SameSite=Lax";
         hideEl("stForm");
         var okDiv = document.createElement("div");
         okDiv.className = "alert alert-ok";
@@ -1708,50 +1832,48 @@
     return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
   }
 
-  function getDeviceFingerprint() {
-    var gpuInfo = "NO_GPU";
-    try {
-      var glCanvas = document.createElement("canvas");
-      var gl = glCanvas.getContext("webgl") || glCanvas.getContext("experimental-webgl");
-      if (gl) {
-        var dbg = gl.getExtension("WEBGL_debug_renderer_info");
-        if (dbg) {
-          gpuInfo = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "UNKNOWN_GPU";
-        }
-      }
-    } catch (e) {}
+  function getOsFamily() {
+    var ua = navigator.userAgent || "";
+    if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios";
+    if (/Android/i.test(ua)) return "android";
+    if (/Windows/i.test(ua)) return "windows";
+    if (/Mac/i.test(ua)) return "mac";
+    return "other";
+  }
 
-    var canvasSig = "NO_CANVAS";
-    try {
-      var c = document.createElement("canvas");
-      c.width = 200;
-      c.height = 40;
-      var ctx = c.getContext("2d");
-      ctx.fillStyle = "#0f4c81";
-      ctx.fillRect(10, 5, 120, 25);
-      ctx.fillStyle = "#00a896";
-      ctx.font = "16px sans-serif";
-      ctx.fillText("ENTEZAM-HW", 15, 22);
-      canvasSig = c.toDataURL().slice(-64);
-    } catch (e) {}
-
-    var hwSpecs = [
+  // بصمة عتاد مشتركة بين المتصفحات: بدون GPU/Canvas/deviceMemory لأنها تختلف من متصفح لآخر
+  async function getDeviceFingerprint() {
+    var specs = [
+      getOsFamily(),
       Math.min(screen.width, screen.height) + "x" + Math.max(screen.width, screen.height),
-      window.devicePixelRatio || 1,
+      Math.round((window.devicePixelRatio || 1) * 2) / 2,
       screen.colorDepth || 24,
       navigator.hardwareConcurrency || 0,
-      navigator.deviceMemory || 0,
-      Intl.DateTimeFormat().resolvedOptions().timeZone || "",
-      gpuInfo,
-      canvasSig
+      Intl.DateTimeFormat().resolvedOptions().timeZone || ""
     ].join("|");
-
-    var hash = 0;
-    for (var i = 0; i < hwSpecs.length; i++) {
-      hash = ((hash << 5) - hash) + hwSpecs.charCodeAt(i);
-      hash |= 0;
+    try {
+      var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(specs));
+      return "HW_" + Array.from(new Uint8Array(buf)).slice(0, 12).map(function(b) { return b.toString(16).padStart(2, "0"); }).join("");
+    } catch (e) {
+      var h = 0;
+      for (var i = 0; i < specs.length; i++) { h = ((h << 5) - h) + specs.charCodeAt(i); h |= 0; }
+      return "HW_" + Math.abs(h).toString(16);
     }
-    return "HW_" + Math.abs(hash).toString(16);
+  }
+
+  // معرّف المتصفح الدائم (localStorage + Cookie) للمنع القاطع داخل نفس المتصفح
+  function getPersistentDeviceId() {
+    var id = null;
+    try { id = localStorage.getItem("entezam_did"); } catch (e) {}
+    if (!id) { var m = document.cookie.match(/(?:^|; )entezam_did=([^;]+)/); if (m) id = m[1]; }
+    if (!id) {
+      var a = new Uint8Array(12);
+      crypto.getRandomValues(a);
+      id = "D" + Array.from(a).map(function(b) { return b.toString(16).padStart(2, "0"); }).join("");
+    }
+    try { localStorage.setItem("entezam_did", id); } catch (e) {}
+    document.cookie = "entezam_did=" + id + "; max-age=31536000; path=/; SameSite=Lax";
+    return id;
   }
 
   function showStudentError(msg) {

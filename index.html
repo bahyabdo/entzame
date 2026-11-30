@@ -1831,7 +1831,7 @@
         if (!rh.committed && rh.snapshot.val() !== code) {
           suspect = rh.snapshot.val();
           if (strict) {
-            await sref.child("pending/" + code).set({ t: Date.now(), d: deviceId, p: persistId, sus: suspect, n: stName || null });
+            await sref.child("pending/" + code).set({ t: Date.now(), d: deviceId, p: persistId, sus: suspect, n: stName || null, tok: scanToken });
             try { localStorage.setItem("entezam_lock_" + scanSessionId, code); } catch (e) {}
             document.cookie = "entezam_lock_" + scanSessionId + "=1; max-age=86400; path=/; SameSite=Lax";
             hideEl("stForm");
@@ -1851,7 +1851,7 @@
         }
 
         var ra = await sref.child("attendees/" + code).transaction(function(cur) {
-          return cur === null ? { t: Date.now(), d: deviceId, p: persistId, sus: suspect, n: stName } : undefined;
+          return cur === null ? { t: Date.now(), d: deviceId, p: persistId, sus: suspect, n: stName, tok: scanToken } : undefined;
         });
         if (!ra.committed) return fail(MSG.alreadyAttended);
 

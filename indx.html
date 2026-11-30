@@ -1,473 +1,1188 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>منصة الاختبارات الآمنة</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<style>
-:root{--bg:#070b1a;--card:rgba(255,255,255,.06);--bd:rgba(255,255,255,.13);--tx:#eef2ff;--mut:#9aa6c7;--a:#6366f1;--b:#22d3ee;--ok:#34d399;--bad:#fb7185;--warn:#fbbf24}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;font-family:Cairo,Tahoma,sans-serif;color:var(--tx);background:radial-gradient(900px 500px at 85% -10%,rgba(99,102,241,.35),transparent),radial-gradient(700px 500px at 0% 100%,rgba(34,211,238,.22),transparent),var(--bg)}
-#app{max-width:980px;margin:0 auto;padding:24px 16px 60px}
-h1,h2,h3{margin:.2em 0}
-.mut{color:var(--mut)}
-.hero{text-align:center;padding-top:6vh}
-.logo{font-size:64px;filter:drop-shadow(0 0 24px rgba(99,102,241,.7))}
-.hero h1{font-size:clamp(28px,5vw,46px);font-weight:800;background:linear-gradient(90deg,var(--b),var(--a));-webkit-background-clip:text;background-clip:text;color:transparent}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;margin-top:34px}
-.role{cursor:pointer;color:var(--tx);font-family:inherit;background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:34px 20px;display:flex;flex-direction:column;gap:8px;align-items:center;backdrop-filter:blur(10px);transition:.25s}
-.role:hover{transform:translateY(-6px);border-color:var(--b);box-shadow:0 14px 40px rgba(34,211,238,.18)}
-.role span{font-size:54px}.role b{font-size:22px}.role small{color:var(--mut)}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:22px;backdrop-filter:blur(10px);margin-bottom:16px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.between{justify-content:space-between}
-label{display:block;font-size:14px;color:var(--mut);margin:12px 0 5px}
-input,select,textarea{width:100%;font-family:inherit;font-size:16px;color:var(--tx);background:rgba(255,255,255,.07);border:1px solid var(--bd);border-radius:12px;padding:11px 13px;outline:none}
-input:focus,select:focus,textarea:focus{border-color:var(--b)}
-select option{color:#000}
-input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--b)}
-textarea{min-height:80px;resize:vertical}
-.btn{font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:10px 18px;border-radius:12px;transition:.2s}
-.btn:hover{border-color:var(--b)}
-.pri{background:linear-gradient(90deg,var(--a),var(--b));border:none;color:#fff}
-.pri:hover{filter:brightness(1.1)}
-.danger{color:var(--bad)}.btn[disabled]{opacity:.5;pointer-events:none}
-.badge{display:inline-block;padding:2px 11px;border-radius:99px;font-size:13px;font-weight:600;background:rgba(255,255,255,.1)}
-.b-ok{background:rgba(52,211,153,.18);color:var(--ok)}.b-bad{background:rgba(251,113,133,.18);color:var(--bad)}.b-warn{background:rgba(251,191,36,.18);color:var(--warn)}.b-info{background:rgba(34,211,238,.18);color:var(--b)}
-.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
-.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs .btn.on{background:linear-gradient(90deg,var(--a),var(--b));border:none}
-.opt{display:flex;gap:12px;align-items:center;width:100%;text-align:right;font-family:inherit;font-size:18px;color:var(--tx);cursor:pointer;background:rgba(255,255,255,.06);border:2px solid var(--bd);border-radius:14px;padding:14px 16px;margin:8px 0;transition:.15s}
-.opt:hover{border-color:var(--b)}.opt.sel{border-color:var(--b);background:rgba(34,211,238,.14)}
-.opt i{font-style:normal;width:28px;height:28px;border-radius:8px;border:2px solid var(--mut);display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none}
-.opt.sel i{background:var(--b);border-color:var(--b);color:#000}
-.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.bar>div{height:100%;background:linear-gradient(90deg,var(--a),var(--b));transition:width .4s}
-.qc{border:1px solid var(--bd);border-radius:16px;padding:16px;margin:12px 0;background:rgba(0,0,0,.18)}
-.codebox{font-size:clamp(54px,12vw,110px);font-weight:800;letter-spacing:.18em;text-align:center;direction:ltr;background:linear-gradient(90deg,var(--b),var(--a));-webkit-background-clip:text;background-clip:text;color:transparent}
-.qrbox{background:#fff;padding:12px;border-radius:16px;display:inline-block}
-table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 8px;border-bottom:1px solid var(--bd);text-align:right}th{color:var(--mut);font-weight:600}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
-.modal>div{background:#101732;border:1px solid var(--bd);border-radius:20px;padding:22px;max-width:640px;width:100%;max-height:88vh;overflow:auto}
-.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1b2347;border:1px solid var(--b);padding:12px 20px;border-radius:14px;z-index:99}
-.timer{font-weight:800;font-size:22px;direction:ltr}.timer.low{color:var(--bad);animation:bl 1s infinite}@keyframes bl{50%{opacity:.4}}
-.center{text-align:center}.big{font-size:60px}
-body.exam,body.exam *{-webkit-user-select:none;user-select:none}body.exam input,body.exam textarea{-webkit-user-select:text;user-select:text}
-#wm{position:fixed;inset:0;pointer-events:none;z-index:40}
-@media print{body{display:none!important}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>انتظام | ENTEZAM - منظومة الحضور الذكي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+  
+  <!-- مكتبات الباركود وتصدير/استيراد الملفات (Excel / Word / PDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --primary-dark: #093154;
+      --accent: #00a896;
+      --danger: #e63946;
+      --warning: #f4a261;
+      --bg: #f4f7fa;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 42px; height: 42px; background: var(--accent); border-radius: 10px;
+      display: grid; place-items: center; font-weight: 900; font-size: 20px; color: #fff;
+    }
+    .brand h1 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: 0.5px; }
+    .brand span { font-size: 12px; opacity: 0.85; display: block; }
+    .container { max-width: 1150px; width: 100%; margin: 24px auto; padding: 0 16px; flex: 1; }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 22px; margin-bottom: 20px;
+      border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .btn {
+      border: none; border-radius: 8px; padding: 10px 18px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px; font-size: 14px; transition: 0.2s;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warning { background: #d97706; color: #fff; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; }
+    input[type="text"], input[type="number"], input[type="file"], select {
+      width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px;
+      font-size: 14px; margin-top: 6px; margin-bottom: 14px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+    .checkbox-row {
+      display: flex; align-items: center; gap: 10px; background: #f8fafc;
+      padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .checkbox-row input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; accent-color: var(--primary); }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-danger { background: #fee2e2; color: #991b1b; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
+    .tab { padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; color: var(--muted); }
+    .tab.active { background: var(--primary); color: #fff; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: right; }
+    th { background: #f8fafc; font-weight: 700; }
+    .hidden { display: none !important; }
+    .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-weight: 600; font-size: 14px; }
+    .alert-danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    .alert-info { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+    #qrBox { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; background: #fff; border-radius: 16px; border: 2px dashed var(--primary); }
+    footer {
+      text-align: center; padding: 18px; background: #fff; border-top: 1px solid var(--border);
+      font-size: 13px; color: var(--muted); margin-top: auto;
+    }
+    footer strong { color: var(--primary); }
+    @media (max-width: 768px) {
+      #liveSessionGrid { grid-template-columns: 1fr !important; }
+    }
+  </style>
 </head>
 <body>
-<div id="app"></div>
-<script>
-// =========================================================================
-// ضع رابط قاعدة بيانات Firebase Realtime Database هنا (بدون شرطة مائلة في النهاية)
-    const FIREBASE_URL = "https://test-9036f-default-rtdb.firebaseio.com";
-// =========================================================================
 
-const $=s=>document.querySelector(s),app=$('#app');
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
-const rid=(n=8)=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
-let teacher=JSON.parse(localStorage.getItem('t_user')||'null'),timers=[],S=null;
+<header>
+  <div class="brand">
+    <div class="brand-logo">ان</div>
+    <div>
+      <h1>انتظام | ENTEZAM</h1>
+      <span>منظومة تسجيل الحضور الذكي والمؤمّن</span>
+    </div>
+  </div>
+  <div id="userControls" class="hidden" style="display:flex; align-items:center; gap:12px;">
+    <span id="userNameDisplay" style="font-size:14px; font-weight:700;"></span>
+    <button class="btn btn-danger btn-sm" onclick="logoutUser()">تسجيل خروج</button>
+  </div>
+</header>
 
-function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
-function show(h){timers.forEach(clearInterval);timers=[];app.innerHTML=h}
-function modal(h){const m=document.createElement('div');m.className='modal';m.innerHTML='<div>'+h+'</div>';m.onclick=e=>{if(e.target===m)m.remove()};document.body.appendChild(m);return m}
-const stLabel={active:['يؤدي الاختبار','b-info'],submitted:['سلّم','b-ok'],expired:['انتهى الوقت','b-warn'],locked:['مقفل (مخالفة)','b-bad'],unlocked:['مسموح له بالعودة','b-warn']};
-const badge=s=>`<span class="badge ${stLabel[s][1]}">${stLabel[s][0]}</span>`;
+<div class="container">
+  <!-- تنبيه عام من الإدارة العليا -->
+  <div id="globalNoticeBanner" class="alert alert-info hidden"></div>
 
-/* ================= طبقة الاتصال بـ Firebase ================= */
-async function fb(path, method='GET', body=null){
-  if(FIREBASE_URL.includes('ضع-رابط-مشروعك')) throw new Error('يرجى وضع رابط Firebase في الكود أولاً');
-  const r = await fetch(`${FIREBASE_URL}/${path}.json`, {
-    method,
-    headers: {'Content-Type':'application/json'},
-    body: body !== null ? JSON.stringify(body) : undefined
-  });
-  if(!r.ok) throw new Error('خطأ في الاتصال بقاعدة البيانات');
-  return r.json();
-}
-async function hashPw(pw){
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw));
-  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
-}
+  <!-- 1. شاشة تسجيل الدخول -->
+  <div id="loginView" class="card" style="max-width:480px; margin:50px auto; text-align:center;">
+    <div class="brand-logo" style="margin:0 auto 16px; width:64px; height:64px; font-size:28px;">ان</div>
+    <h2 style="margin:0 0 8px;">مرحباً بك في منصة انتظام</h2>
+    <p style="color:var(--muted); font-size:14px; margin-bottom:24px;">
+      بوابة أعضاء هيئة التدريس لإدارة المقررات وتسجيل حضور الطلاب بالباركود الديناميكي والموقع الجغرافي
+    </p>
+    <button class="btn btn-primary" style="width:100%; justify-content:center; padding:12px;" onclick="loginWithGoogle()">
+      الدخول باستخدام حساب جوجل (Google)
+    </button>
+    <div style="margin-top:24px; padding-top:16px; border-top:1px solid var(--border); font-size:12px; color:var(--muted);">
+      إعداد وتطوير: <strong>الباهي عبدالرحمن محمد</strong>
+    </div>
+  </div>
 
-/* ================= منطق التصحيح والأكواد ================= */
-const norm = s => String(s??'').toLowerCase().replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();
-const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+  <!-- 2. شاشة انتظار الاعتماد للدكتور الجديد -->
+  <div id="pendingView" class="card hidden" style="max-width:520px; margin:40px auto; text-align:center;">
+    <h3 style="color:var(--warning);">حسابك قيد المراجعة والاعتماد</h3>
+    <p style="color:var(--muted); line-height:1.7;">
+      تم تسجيل بياناتك بنجاح. يرجى التواصل مع مدير النظام (<strong>الباهي عبدالرحمن محمد</strong>) لتفعيل صلاحية إنشاء المقررات.
+    </p>
+  </div>
 
-function scoreQ(q, a, att) {
-  const p = Number(q.points)||0;
-  if(q.type==='essay'){ const m=att.manual&&att.manual[q.id]; return m==null?null:Math.min(Number(m),p); }
-  if(a==null||a==='') return 0;
-  if(q.type==='mcq'||q.type==='tf') return Number(a)===Number(q.correct)?p:0;
-  if(q.type==='multi') return [...(q.correct||[])].map(Number).sort().join()===[].concat(a).map(Number).sort().join()?p:0;
-  if(q.type==='short') return (q.correct||[]).some(c=>norm(c)===norm(a))?p:0;
-  return 0;
-}
-function gradeExam(ex, att) {
-  let s=0, t=0, pending=false;
-  for(const q of (ex.questions||[])){
-    t += Number(q.points)||0;
-    const r = scoreQ(q, (att.answers||{})[q.id], att);
-    if(r==null) pending=true; else s+=r;
+  <!-- 3. لوحة تحكم الدكتور + الإدارة العليا -->
+  <div id="dashboardView" class="hidden">
+    <div class="tabs">
+      <div class="tab active" id="tabCourses" onclick="switchTab('courses')">مقرراتي الدراسية</div>
+      <div class="tab" id="tabNewCourse" onclick="switchTab('newCourse')">+ إضافة مقرر جديد</div>
+      <div class="tab hidden" id="tabRoot" onclick="switchTab('root')">لوحة الإدارة العليا (Root)</div>
+    </div>
+
+    <!-- تبويب المقررات -->
+    <div id="secCourses">
+      <div id="coursesList" class="grid"></div>
+    </div>
+
+    <!-- تبويب إضافة مقرر -->
+    <div id="secNewCourse" class="card hidden" style="max-width:650px;">
+      <h3>إضافة مقرر دراسي جديد</h3>
+      <label>اسم المقرر الدراسي</label>
+      <input type="text" id="cName" placeholder="مثال: تصميم البرمجيات التعليمية" />
+      <label>كود المقرر</label>
+      <input type="text" id="cCode" placeholder="مثال: EDU302" />
+      <label>الفرقة / الشعبة</label>
+      <input type="text" id="cLevel" placeholder="مثال: الفرقة الثالثة - تكنولوجيا التعليم" />
+      
+      <label>طريقة إدخال قائمة الطلاب</label>
+      <select id="importMode" onchange="toggleImportSource()">
+        <option value="open">تسجيل مفتوح مؤقت (يُضاف الطالب تلقائياً عند مسح الباركود)</option>
+        <option value="file">رفع كشف طلاب (Excel / Word / PDF)</option>
+        <option value="copy">نسخ قائمة الطلاب من مقرر حالي لديك</option>
+      </select>
+
+      <div id="fileImportBox" class="hidden">
+        <label>اختر ملف الكشف (.xlsx, .xls, .csv, .docx, .pdf)</label>
+        <input type="file" id="rosterFile" accept=".xlsx,.xls,.csv,.docx,.pdf" onchange="handleFileUpload(event)" />
+        <div id="parsedPreview" class="alert alert-info hidden"></div>
+      </div>
+
+      <div id="copyImportBox" class="hidden">
+        <label>اختر المقرر المراد نسخ طلابه</label>
+        <select id="copySourceCourse"></select>
+      </div>
+
+      <button class="btn btn-primary" onclick="createCourse()">حفظ وإنشاء المقرر</button>
+    </div>
+
+    <!-- شاشة إدارة المقرر والباركود -->
+    <div id="secCourseManage" class="hidden">
+      <button class="btn btn-outline btn-sm" onclick="backToCourses()" style="margin-bottom:14px;">← العودة للمقررات</button>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h2 id="mCourseTitle" style="margin:0;"></h2>
+            <span id="mCourseMeta" style="color:var(--muted); font-size:13px;"></span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-accent" id="btnStartSession" onclick="startLiveSession()">بدء تسجيل الغياب (QR)</button>
+            <button class="btn btn-primary" onclick="exportCourseExcel()">أرشيف Excel الشامل</button>
+            <button class="btn btn-warning" onclick="exportWarningsPDF()">كشف الإنذارات والحرمان (PDF)</button>
+          </div>
+        </div>
+
+        <!-- خيار تفعيل أو تعطيل الـ GPS التلقائي للمعلم قبل أو أثناء الجلسة -->
+        <div class="checkbox-row" style="margin-top:16px;">
+          <input type="checkbox" id="enableGpsToggle" checked onchange="onGpsToggleChange()" />
+          <div>
+            <label for="enableGpsToggle" style="font-weight:700; cursor:pointer;">تفعيل التحديد الجغرافي التلقائي (GPS) للجلسة</label>
+            <div style="font-size:12px; color:var(--muted);">عند التفعيل يُلزم الطالب بالتواجد داخل نطاق القاعة؛ وعند الإلغاء يعتمد التسجيل على الباركود المتجدد وبصمة الهاتف فقط.</div>
+          </div>
+        </div>
+
+        <!-- لوحة الجلسة النشطة (الباركود الديناميكي + الموقع الجغرافي الاختياري) -->
+        <div id="liveSessionPanel" class="hidden" style="margin-top:20px; padding-top:20px; border-top:2px solid var(--border);">
+          <div id="liveSessionGrid" class="grid" style="grid-template-columns: 1fr 1fr; align-items:center;">
+            <div id="qrBox">
+              <div id="qrcode"></div>
+              <p style="margin:12px 0 4px; font-weight:700; color:var(--primary);">يتجدد الباركود تلقائياً كل 8 ثوانٍ لمنع التلاعب</p>
+              <span id="qrCountdown" class="badge badge-warn">تحديث خلال 8 ثوانٍ</span>
+            </div>
+            <div>
+              <h3>حالة الجلسة والنطاق</h3>
+              <p id="gpsStatus" style="font-size:13px; color:var(--accent); font-weight:700;">جاري تهيئة الجلسة...</p>
+              <div id="radiusControlBox">
+                <label>توسيع النطاق الجغرافي يدوياً: <strong id="radiusVal">30</strong> متر</label>
+                <input type="range" id="radiusSlider" min="15" max="250" step="5" value="30" oninput="updateRadius(this.value)" style="width:100%; margin-bottom:14px;" />
+              </div>
+              <div style="background:#f8fafc; padding:12px; border-radius:8px; margin-bottom:14px;">
+                <span>الحضور المسجل في هذه المحاضرة: </span>
+                <strong id="liveCount" style="font-size:22px; color:var(--primary);">0</strong> طالب
+              </div>
+              <button class="btn btn-danger" onclick="stopLiveSession()">إغلاق جلسة الغياب نهائياً</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- جدول إحصائيات الطلاب -->
+        <h3 style="margin-top:24px;">سجل انتظام الطلاب في المقرر</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>الكود الجامعي</th>
+                <th>اسم الطالب</th>
+                <th>مرات الحضور</th>
+                <th>مرات الغياب</th>
+                <th>نسبة الغياب</th>
+                <th>الحالة</th>
+                <th>إجراء يدوي</th>
+              </tr>
+            </thead>
+            <tbody id="studentsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- تبويب الإدارة العليا (Root Panel) -->
+    <div id="secRoot" class="hidden">
+      <div class="card">
+        <h3>إعدادات النظام العامة (Root Controls)</h3>
+        <div class="grid">
+          <div>
+            <label>النطاق الجغرافي الافتراضي (بالمتر)</label>
+            <input type="number" id="rootDefaultRadius" value="30" />
+          </div>
+          <div>
+            <label>نسبة الحرمان الرسمية (%)</label>
+            <input type="number" id="rootAbsenceLimit" value="25" />
+          </div>
+          <div>
+            <label>مدة الاحتفاظ بالمقرر قبل الحذف التلقائي (أيام)</label>
+            <input type="number" id="rootRetentionDays" value="150" />
+          </div>
+        </div>
+        <label>إشعار إداري عام يظهر لجميع الدكاترة (اتركه فارغاً للإخفاء)</label>
+        <input type="text" id="rootGlobalNotice" placeholder="مثال: يرجى تحميل أرشيف المقررات قبل نهاية الأسبوع..." />
+        <button class="btn btn-primary" onclick="saveRootSettings()">حفظ الإعدادات العامة</button>
+      </div>
+
+      <div class="card">
+        <h3>إدارة حسابات أعضاء هيئة التدريس</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>البريد الإلكتروني</th>
+                <th>الحالة</th>
+                <th>التحكم</th>
+              </tr>
+            </thead>
+            <tbody id="rootDoctorsTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>جميع المقررات المسجلة في النظام (رقابة Root)</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>المقرر</th>
+                <th>الدكتور</th>
+                <th>عدد الطلاب</th>
+                <th>الأيام المتبقية</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="rootCoursesTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. واجهة الطالب عند مسح الباركود -->
+  <div id="studentView" class="card hidden" style="max-width:460px; margin:30px auto;">
+    <h2 style="margin:0 0 6px; color:var(--primary);" id="stCourseName">جاري التحقق من الجلسة...</h2>
+    <p id="stSessionMeta" style="color:var(--muted); font-size:13px; margin-bottom:18px;"></p>
+    <div id="stAlertBox"></div>
+    <div id="stForm">
+      <label>أدخل الكود الجامعي الخاص بك</label>
+      <input type="text" id="stCodeInput" placeholder="مثال: 20240150" />
+      <div id="stNameBox" class="hidden">
+        <label>الاسم الكامل (للتسجيل في القائمة المفتوحة)</label>
+        <input type="text" id="stNameInput" placeholder="اكتب اسمك الرباعي" />
+      </div>
+      <button class="btn btn-accent" id="btnSubmitStudent" style="width:100%; justify-content:center; padding:12px;" onclick="submitStudentAttendance()">
+        تأكيد تسجيل الحضور
+      </button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  جميع الحقوق محفوظة © 2026 منصة <strong>انتظام | ENTEZAM</strong> — تصميم وتطوير: <strong>الباهي عبدالرحمن محمد</strong>
+</footer>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getDatabase, ref, set, get, update, remove, onValue, push, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD5zolmR_gWLztoWXIPgTVuxjd0MvSarkQ",
+    authDomain: "entzam-38d2d.firebaseapp.com",
+    databaseURL: "https://entzam-38d2d-default-rtdb.firebaseio.com",
+    projectId: "entzam-38d2d",
+    storageBucket: "entzam-38d2d.firebasestorage.app",
+    messagingSenderId: "546992694064",
+    appId: "1:546992694064:web:4992ae6f9099a48f155ef5",
+    measurementId: "G-TDPH7HWB8D"
+  };
+
+  const ROOT_EMAIL = "albahyabdlrhman@gmail.com";
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+  const provider = new GoogleAuthProvider();
+
+  let currentUser = null;
+  let currentCourses = {};
+  let activeCourseId = null;
+  let activeSessionId = null;
+  let activeAttendeesRef = null;
+  let qrTimer = null;
+  let countdownTimer = null;
+  let parsedStudentsBuffer = [];
+  let sysSettings = { defaultRadius: 30, absenceLimit: 25, retentionDays: 150, notice: "" };
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
   }
-  return {score:s, total:t, pending};
-}
-function genCode(){ return String(Math.floor(100000 + Math.random()*900000)); }
 
-/* ================= الرئيسية ================= */
-function home(){
-  show(`<div class="hero"><div class="logo">🛡️</div><h1>منصة الاختبارات الآمنة</h1>
-  <p class="mut">اختبارات إلكترونية عادلة للكلية — أكواد دخول متغيرة وبيئة اختبار مراقَبة</p>
-  <div class="grid2"><button class="role" id="rt"><span>👨‍🏫</span><b>أنا معلم</b><small>صمّم الاختبارات وتابع النتائج</small></button>
-  <button class="role" id="rs"><span>🎓</span><b>أنا طالب</b><small>ادخل الاختبار بالكود أو بمسح QR</small></button></div></div>`);
-  $('#rt').onclick=()=>teacher?dash():tAuth();$('#rs').onclick=()=>sJoin();
-}
+  const urlParams = new URLSearchParams(window.location.search);
+  const scanCourseId = urlParams.get('c');
+  const scanSessionId = urlParams.get('s');
+  const scanToken = urlParams.get('t');
 
-/* ================= الطالب ================= */
-function sJoin(code=''){
-  show(`<div style="max-width:480px;margin:5vh auto"><div class="card">
-  <button class="btn" id="bk">→ رجوع</button><h2 class="center">🎓 دخول الاختبار</h2>
-  <label>كود الاختبار (6 أرقام)</label><input id="code" inputmode="numeric" maxlength="6" value="${esc(code)}" placeholder="••••••" style="text-align:center;font-size:30px;letter-spacing:.3em;direction:ltr">
-  <label>الاسم الكامل</label><input id="nm"><label>الرقم الجامعي</label><input id="sid">
-  <div class="card" style="margin:16px 0 0;font-size:14px;background:rgba(251,191,36,.08)"><b>⚠️ قواعد الاختبار</b><br>• يعمل الاختبار بوضع ملء الشاشة.<br>• الخروج من الشاشة أو تبديل التبويب أو التطبيق أو محاولة التصوير <b>يُنهي اختبارك فوراً</b> ولا يمكنك الدخول مرة أخرى إلا بإذن المعلم.<br>• النسخ واللصق مغلقان.</div>
-  <button class="btn pri" id="go" style="width:100%;margin-top:16px;font-size:18px">ابدأ الاختبار</button></div></div>`);
-  $('#bk').onclick=home;
-  $('#go').onclick=()=>startExam($('#code').value.trim(),$('#nm').value.trim(),$('#sid').value.trim());
-}
-
-async function startExam(code,name,sid){
-  if(!/^\d{6}$/.test(code)||!name||!sid)return toast('أكمل الكود والاسم والرقم الجامعي');
-  const el=document.documentElement,fsOk=!!el.requestFullscreen;
-  if(fsOk){try{await el.requestFullscreen()}catch{return toast('يجب السماح بوضع ملء الشاشة لبدء الاختبار')}}
-  try{
-    const allExams = await fb('exams') || {};
-    const now = Date.now();
-    const ex = Object.values(allExams).find(e => e && e.open && (e.code === code || (e.prev === code && now < (e.prevUntil||0))));
-    if(!ex) throw new Error('الكود غير صحيح أو انتهت صلاحيته');
-
-    const exAtts = await fb(`attempts/${ex.id}`) || {};
-    let att = Object.values(exAtts).find(x => x && x.sid.toLowerCase() === sid.toLowerCase());
-    if(att){
-      if(att.status !== 'unlocked') throw new Error('لا يمكن الدخول مرة أخرى: هذا الرقم الجامعي دخل الاختبار من قبل. تواصل مع المعلم.');
-      if(now > att.deadline) throw new Error('انتهى وقت هذا الاختبار');
-      att.status = 'active';
-      await fb(`attempts/${ex.id}/${att.id}/status`, 'PUT', 'active');
-    } else {
-      const aid = rid(10);
-      const order = (ex.shuffleQ ? shuffle(ex.questions) : ex.questions).map(q=>q.id);
-      const opts = {};
-      if(ex.shuffleO) for(const q of ex.questions) if(q.type==='mcq'||q.type==='multi') opts[q.id]=shuffle(q.options.map((_,i)=>i));
-      att = { id:aid, examId:ex.id, name, sid, status:'active', startedAt:now, deadline:now+ex.duration*60000, answers:{}, violations:[], manual:{}, order, opts };
-      await fb(`attempts/${ex.id}/${aid}`, 'PUT', att);
-    }
-
-    const qs = att.order.map(id=>ex.questions.find(q=>q.id===id)).filter(Boolean).map(q=>({
-      id:q.id, type:q.type, text:q.text, points:q.points,
-      options: q.type==='tf'?[{i:0,t:'صح'},{i:1,t:'خطأ'}]:(q.type==='mcq'||q.type==='multi')?(att.opts[q.id]||q.options.map((_,i)=>i)).map(i=>({i,t:q.options[i]})):[]
-    }));
-    runExam({ex, att, qs}, fsOk);
-  }catch(e){
-    if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-    toast(e.message);
-  }
-}
-
-function runExam({ex, att, qs}, fsOk){
-  S={ex, aid:att.id, qs, ans:att.answers||{}, i:0, end:att.deadline, allowBack:ex.allowBack, name:att.name, sid:att.sid, title:ex.title, armAt:Date.now()+2500, done:false, locked:false, deb:{}, fsOk};
-  document.body.classList.add('exam');
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><text transform="rotate(-22 160 100)" x="10" y="110" fill="white" fill-opacity=".09" font-size="20" font-family="sans-serif">${esc(att.name)} • ${esc(att.sid)}</text></svg>`;
-  const w=document.createElement('div');w.id='wm';w.style.background=`url("data:image/svg+xml,${encodeURIComponent(svg)}")`;document.body.appendChild(w);
-  arm();renderQ();
-  S.tm=setInterval(()=>{const l=S.end-Date.now();const t=$('#tm');if(t){t.textContent=fmt(l);t.classList.toggle('low',l<60000)}if(l<=0)submitNow()},1000);
-  S.pg=setInterval(async()=>{
-    try{
-      const st = await fb(`attempts/${S.ex.id}/${S.aid}/status`);
-      if(st && st !== 'active') end(st);
-    }catch{}
-  },10000);
-}
-const fmt=ms=>{ms=Math.max(0,Math.floor(ms/1000));const m=Math.floor(ms/60),s=ms%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')};
-function sendAns(qid,delay=0){
-  clearTimeout(S.deb[qid]);
-  const go=()=>{ if(!S.done) fb(`attempts/${S.ex.id}/${S.aid}/answers/${qid}`, 'PUT', S.ans[qid]??null).catch(()=>{}); };
-  delay?S.deb[qid]=setTimeout(go,delay):go();
-}
-function renderQ(){
-  const q=S.qs[S.i],n=S.qs.length,last=S.i===n-1,a=S.ans[q.id],L='أبجدهوزحطيكلمن';
-  let body='';
-  if(q.type==='mcq'||q.type==='tf')body=q.options.map((o,k)=>`<button class="opt ${a===o.i?'sel':''}" data-v="${o.i}"><i>${L[k]||k+1}</i>${esc(o.t)}</button>`).join('');
-  else if(q.type==='multi')body='<p class="mut">اختر كل الإجابات الصحيحة</p>'+q.options.map((o,k)=>`<button class="opt ${(a||[]).includes(o.i)?'sel':''}" data-v="${o.i}"><i>${(a||[]).includes(o.i)?'✓':L[k]||k+1}</i>${esc(o.t)}</button>`).join('');
-  else if(q.type==='short')body=`<input id="tx" value="${esc(a||'')}" placeholder="اكتب إجابتك هنا" autocomplete="off">`;
-  else body=`<textarea id="tx" style="min-height:200px" placeholder="اكتب إجابتك هنا">${esc(a||'')}</textarea>`;
-  const dots=S.allowBack?`<div class="row" style="margin-top:14px">${S.qs.map((x,k)=>`<button class="btn" data-g="${k}" style="padding:4px 11px;${k===S.i?'border-color:var(--b)':''}${S.ans[x.id]!=null&&S.ans[x.id]!==''?';background:rgba(52,211,153,.2)':''}">${k+1}</button>`).join('')}</div>`:'';
-  app.innerHTML=`<div class="row between"><b>${esc(S.title)}</b><span class="timer" id="tm">${fmt(S.end-Date.now())}</span></div>
-  <div class="bar" style="margin:10px 0"><div style="width:${(S.i+1)/n*100}%"></div></div>
-  <div class="card"><div class="row between"><span class="badge b-info">سؤال ${S.i+1} من ${n}</span><span class="badge">${q.points} درجة</span></div>
-  <h2 style="line-height:1.7;white-space:pre-wrap;margin:14px 0">${esc(q.text)}</h2>${body}</div>
-  <div class="row between"><button class="btn" id="pv" ${S.allowBack&&S.i>0?'':'style="visibility:hidden"'}>→ السابق</button>
-  <button class="btn pri" id="nx">${last?'إنهاء وتسليم ✔':'التالي ←'}</button></div>${dots}`;
-  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
-    const v=+b.dataset.v;
-    if(q.type==='multi'){const s=new Set(S.ans[q.id]||[]);s.has(v)?s.delete(v):s.add(v);S.ans[q.id]=[...s]}else S.ans[q.id]=v;
-    sendAns(q.id);renderQ()});
-  const tx=$('#tx');if(tx)tx.oninput=()=>{S.ans[q.id]=tx.value;sendAns(q.id,500)};
-  $('#pv').onclick=()=>{S.i--;renderQ()};
-  $('#nx').onclick=()=>last?confirmSubmit():(S.i++,renderQ());
-  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{S.i=+b.dataset.g;renderQ()});
-}
-function confirmSubmit(){
-  const un=S.qs.filter(q=>S.ans[q.id]==null||S.ans[q.id]===''||(Array.isArray(S.ans[q.id])&&!S.ans[q.id].length)).length;
-  const m=modal(`<h3>تسليم الاختبار؟</h3><p>${un?`لديك <b style="color:var(--warn)">${un}</b> سؤال بدون إجابة. `:''}بعد التسليم لا يمكن التعديل.</p><div class="row"><button class="btn pri" id="y">نعم، سلّم</button><button class="btn" id="n">رجوع</button></div>`);
-  m.querySelector('#y').onclick=()=>{m.remove();submitNow()};m.querySelector('#n').onclick=()=>m.remove();
-}
-async function submitNow(){
-  if(S.done)return;S.done=true;
-  Object.keys(S.deb).forEach(k=>{clearTimeout(S.deb[k]); fb(`attempts/${S.ex.id}/${S.aid}/answers/${k}`, 'PUT', S.ans[k]??null).catch(()=>{});});
-  try{
-    await fb(`attempts/${S.ex.id}/${S.aid}`, 'PATCH', {status:'submitted', finishedAt:Date.now(), answers:S.ans});
-    const info = S.ex.showScore ? gradeExam(S.ex, {answers:S.ans, manual:{}}) : null;
-    end('submitted', info);
-  }catch{end('submitted')}
-}
-function end(status,info){
-  S.done=true;clearInterval(S.tm);clearInterval(S.pg);
-  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-  document.body.classList.remove('exam');$('#wm')&&$('#wm').remove();
-  const sc=info&&info.score!=null?`<h2>درجتك: ${info.score} / ${info.total}${info.pending?' <small class="mut">(أسئلة المقال تُصحَّح لاحقاً)</small>':''}</h2>`:'';
-  app.innerHTML=status==='locked'?`<div class="card center" style="margin-top:8vh"><div class="big">🚫</div><h2 style="color:var(--bad)">تم إنهاء الاختبار</h2><p class="mut">تم رصد مخالفة (خروج من الاختبار). حُفظت إجاباتك حتى هذه اللحظة، ولا يمكنك الدخول مرة أخرى إلا بإذن المعلم.</p></div>`
-  :`<div class="card center" style="margin-top:8vh"><div class="big">✅</div><h2>تم تسليم إجاباتك</h2>${sc}<p class="mut">يمكنك إغلاق الصفحة الآن.</p></div>`;
-}
-async function violation(reason){
-  if(!S||S.done||S.locked||Date.now()<S.armAt)return;
-  S.locked=true;
-  const u = `${FIREBASE_URL}/attempts/${S.ex.id}/${S.aid}.json`;
-  const payload = JSON.stringify({status:'locked', finishedAt:Date.now(), lastViolation:reason});
-  try{ fetch(u, {method:'PATCH', body:payload, keepalive:true, headers:{'Content-Type':'application/json'}}); }catch{}
-  fb(`attempts/${S.ex.id}/${S.aid}/violations`, 'POST', {t:Date.now(), r:reason}).catch(()=>{});
-  end('locked');
-}
-function arm(){
-  const V=r=>violation(r);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)V('ترك الصفحة / تبديل التبويب')});
-  window.addEventListener('blur',()=>V('فقدان التركيز على نافذة الاختبار'));
-  window.addEventListener('pagehide',()=>V('إغلاق أو تحديث الصفحة'));
-  window.addEventListener('beforeunload',e=>{if(S&&!S.done){e.preventDefault();e.returnValue=''}});
-  document.addEventListener('fullscreenchange',()=>{if(S.fsOk&&!document.fullscreenElement)V('الخروج من وضع ملء الشاشة')});
-  ['contextmenu','copy','cut','paste','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{if(S&&!S.done)e.preventDefault()}));
-  document.addEventListener('keyup',e=>{if(e.key==='PrintScreen'){try{navigator.clipboard.writeText('')}catch{}V('محاولة تصوير الشاشة')}});
-  document.addEventListener('keydown',e=>{
-    if(!S||S.done)return;const k=e.key.toLowerCase();
-    if(e.key==='PrintScreen'){try{navigator.clipboard.writeText('')}catch{}e.preventDefault();return V('محاولة تصوير الشاشة')}
-    if(e.metaKey&&e.shiftKey&&['3','4','5'].includes(k))return V('محاولة تصوير الشاشة');
-    if(e.key==='F12'||((e.ctrlKey||e.metaKey)&&e.shiftKey&&['i','j','c','s'].includes(k))||((e.ctrlKey||e.metaKey)&&['c','v','x','p','s','u','a','f'].includes(k))||(e.altKey&&k==='tab')||e.key==='Meta'||e.key==='OS'){e.preventDefault();if(e.key==='F12'||e.shiftKey)V('محاولة فتح أدوات المطوّر / لقطة')}
-  });
-}
-
-/* ================= المعلم ================= */
-function tAuth(mode='login'){
-  show(`<div style="max-width:440px;margin:6vh auto"><div class="card"><button class="btn" id="bk">→ رجوع</button><h2 class="center">👨‍🏫 بوابة المعلم</h2>
-  <div class="tabs"><button class="btn ${mode==='login'?'on':''}" id="t1" style="flex:1">دخول</button><button class="btn ${mode==='reg'?'on':''}" id="t2" style="flex:1">حساب جديد</button></div>
-  ${mode==='reg'?'<label>الاسم</label><input id="nm">':''}<label>البريد الإلكتروني</label><input id="em" type="email" style="direction:ltr"><label>كلمة المرور</label><input id="pw" type="password" style="direction:ltr">
-  <button class="btn pri" id="ok" style="width:100%;margin-top:18px">${mode==='login'?'دخول':'إنشاء الحساب'}</button></div></div>`);
-  $('#bk').onclick=home;$('#t1').onclick=()=>tAuth('login');$('#t2').onclick=()=>tAuth('reg');
-  $('#ok').onclick=async()=>{
-    try{
-      const email=$('#em').value.trim().toLowerCase(), pw=$('#pw').value;
-      if(!/^\S+@\S+\.\S+$/.test(email) || pw.length<6) throw new Error('أكمل البريد وكلمة المرور (6 أحرف على الأقل)');
-      const teachers = await fb('teachers') || {};
-      const h = await hashPw(pw);
-      if(mode==='reg'){
-        const name=$('#nm').value.trim();
-        if(!name) throw new Error('اكتب اسمك');
-        if(Object.values(teachers).some(t=>t && t.email===email)) throw new Error('هذا البريد مسجل من قبل');
-        const id = rid(6);
-        teacher = {id, name, email, hash:h};
-        await fb(`teachers/${id}`, 'PUT', teacher);
+  onValue(ref(db, 'system_settings'), (snap) => {
+    if (snap.exists()) {
+      sysSettings = { ...sysSettings, ...snap.val() };
+      const banner = document.getElementById('globalNoticeBanner');
+      if (sysSettings.notice) {
+        banner.textContent = "تنبيه إداري: " + sysSettings.notice;
+        banner.classList.remove('hidden');
       } else {
-        const found = Object.values(teachers).find(t=>t && t.email===email && t.hash===h);
-        if(!found) throw new Error('بيانات الدخول غير صحيحة');
-        teacher = found;
+        banner.classList.add('hidden');
       }
-      localStorage.setItem('t_user', JSON.stringify(teacher));
-      dash();
-    }catch(e){toast(e.message)}
+      document.getElementById('rootDefaultRadius').value = sysSettings.defaultRadius || 30;
+      document.getElementById('rootAbsenceLimit').value = sysSettings.absenceLimit || 25;
+      document.getElementById('rootRetentionDays').value = sysSettings.retentionDays || 150;
+      document.getElementById('rootGlobalNotice').value = sysSettings.notice || "";
+    }
+  });
+
+  if (scanCourseId && scanSessionId && scanToken) {
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('studentView').classList.remove('hidden');
+    initStudentCheckIn(scanCourseId, scanSessionId, scanToken);
+  } else {
+    initAuthListener();
+  }
+
+  window.loginWithGoogle = () => signInWithPopup(auth, provider).catch(e => alert("خطأ في الدخول: " + e.message));
+  window.logoutUser = () => {
+    if (activeSessionId) stopLiveSession(true);
+    signOut(auth);
   };
-}
 
-async function dash(){
-  if(!teacher) return tAuth();
-  try{
-    const allExams = await fb('exams') || {};
-    const list = Object.values(allExams).filter(e=>e && e.owner===teacher.id).sort((a,b)=>(b.created||0)-(a.created||0));
-    show(`<div class="row between"><h1>📚 اختباراتي</h1><div class="row"><button class="btn pri" id="nw">＋ اختبار جديد</button><button class="btn" id="lo">خروج</button></div></div>
-    ${list.length?'':'<div class="card center mut">لا توجد اختبارات بعد. ابدأ بإنشاء أول اختبار.</div>'}
-    <div class="grid3">${list.map(e=>`<div class="card"><div class="row between"><h3>${esc(e.title)}</h3>${e.open?'<span class="badge b-ok">مفتوح</span>':'<span class="badge">مغلق</span>'}</div>
-    <p class="mut">${(e.questions||[]).length} سؤال • ${e.duration} دقيقة</p>
-    <div class="row"><button class="btn pri" data-l="${e.id}">▶ الجلسة</button><button class="btn" data-r="${e.id}">النتائج</button><button class="btn" data-e="${e.id}">تعديل</button><button class="btn danger" data-d="${e.id}">حذف</button></div></div>`).join('')}</div>`);
-    $('#nw').onclick=()=>builder();
-    $('#lo').onclick=()=>{teacher=null;localStorage.removeItem('t_user');home()};
-    app.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>live(b.dataset.l));
-    app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>results(b.dataset.r));
-    app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>builder(b.dataset.e));
-    app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
-      const m=modal('<h3>حذف الاختبار ونتائجه؟</h3><div class="row"><button class="btn danger" id="y">حذف نهائي</button><button class="btn" id="n">إلغاء</button></div>');
-      m.querySelector('#n').onclick=()=>m.remove();
-      m.querySelector('#y').onclick=async()=>{await fb(`exams/${b.dataset.d}`,'DELETE');await fb(`attempts/${b.dataset.d}`,'DELETE');m.remove();dash()};
+  function initAuthListener() {
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        document.getElementById('loginView').classList.remove('hidden');
+        document.getElementById('dashboardView').classList.add('hidden');
+        document.getElementById('pendingView').classList.add('hidden');
+        document.getElementById('userControls').classList.add('hidden');
+        return;
+      }
+      currentUser = user;
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('userControls').classList.remove('hidden');
+      document.getElementById('userNameDisplay').textContent = user.displayName;
+
+      const isRoot = user.email.toLowerCase() === ROOT_EMAIL.toLowerCase();
+      const docRef = ref(db, `doctors/${user.uid}`);
+      const snap = await get(docRef);
+
+      if (!snap.exists()) {
+        await set(docRef, {
+          name: user.displayName,
+          email: user.email,
+          approved: isRoot ? true : false,
+          createdAt: Date.now()
+        });
+      }
+
+      const docData = (await get(docRef)).val();
+      if (!docData.approved && !isRoot) {
+        document.getElementById('pendingView').classList.remove('hidden');
+        return;
+      }
+
+      document.getElementById('dashboardView').classList.remove('hidden');
+      if (isRoot) {
+        document.getElementById('tabRoot').classList.remove('hidden');
+        loadRootData();
+      }
+      loadDoctorCourses(isRoot);
     });
-  }catch(e){toast(e.message)}
-}
+  }
 
-/* ---------- منشئ الاختبار ---------- */
-const QT={mcq:'اختيار من متعدد',multi:'متعدد الإجابات',tf:'صح / خطأ',short:'إجابة قصيرة',essay:'مقالي'};
-async function builder(id){
-  let M = id ? await fb(`exams/${id}`) : {title:'',desc:'',duration:30,shuffleQ:true,shuffleO:true,allowBack:false,showScore:false,rotate:45,questions:[]};
-  M.questions = M.questions || [];
-  const mk=t=>({id:rid(4),type:t,text:'',points:1,...(t==='mcq'?{options:['',''],correct:0}:t==='multi'?{options:['',''],correct:[]}:t==='tf'?{correct:0}:t==='short'?{correct:[]}:{})});
-  const draw=()=>{
-    show(`<div class="row between"><h1>${id?'✏️ تعديل الاختبار':'🆕 اختبار جديد'}</h1><button class="btn" id="bk">→ رجوع</button></div>
-    <div class="card"><label>عنوان الاختبار</label><input data-f="title" value="${esc(M.title)}"><label>تعليمات (اختياري)</label><textarea data-f="desc" style="min-height:60px">${esc(M.desc)}</textarea>
-    <div class="grid3"><div><label>مدة الاختبار (دقيقة)</label><input type="number" min="1" data-f="duration" value="${M.duration}"></div>
-    <div><label>تغيّر كود الدخول كل</label><select data-f="rotate">${[[0,'ثابت (يغيّره المعلم يدوياً)'],[30,'30 ثانية'],[45,'45 ثانية'],[60,'دقيقة'],[120,'دقيقتين']].map(o=>`<option value="${o[0]}" ${+M.rotate===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div></div>
-    <div class="row" style="margin-top:12px">${[['shuffleQ','ترتيب عشوائي للأسئلة'],['shuffleO','ترتيب عشوائي للخيارات'],['allowBack','السماح بالرجوع للأسئلة السابقة'],['showScore','إظهار الدرجة للطالب بعد التسليم']].map(o=>`<label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" data-f="${o[0]}" ${M[o[0]]?'checked':''}>${o[1]}</label>`).join('')}</div></div>
-    ${M.questions.map((q,i)=>qCard(q,i)).join('')}
-    <div class="card"><b>➕ إضافة سؤال:</b><div class="row" style="margin-top:10px">${Object.entries(QT).map(([k,v])=>`<button class="btn" data-act="add:${k}">${v}</button>`).join('')}</div></div>
-    <button class="btn pri" id="sv" style="width:100%;font-size:18px">💾 حفظ الاختبار</button>`);
-    $('#bk').onclick=dash;
-    $('#sv').onclick=async()=>{
-      try{
-        if(!M.title.trim()) throw new Error('اكتب عنوان الاختبار');
-        if(!M.questions.length) throw new Error('أضف سؤالاً واحداً على الأقل');
-        const eid = id || rid(6);
-        const data = {...M, id:eid, owner:teacher.id, open:M.open||false, created:M.created||Date.now()};
-        await fb(`exams/${eid}`, 'PUT', data);
-        toast('تم الحفظ');dash();
-      }catch(e){toast(e.message)}
+  window.switchTab = (tab) => {
+    ['secCourses', 'secNewCourse', 'secCourseManage', 'secRoot'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    ['tabCourses', 'tabNewCourse', 'tabRoot'].forEach(id => document.getElementById(id)?.classList.remove('active'));
+    if (tab === 'courses') {
+      document.getElementById('secCourses').classList.remove('hidden');
+      document.getElementById('tabCourses').classList.add('active');
+    } else if (tab === 'newCourse') {
+      document.getElementById('secNewCourse').classList.remove('hidden');
+      document.getElementById('tabNewCourse').classList.add('active');
+      populateCopySelect();
+    } else if (tab === 'root') {
+      document.getElementById('secRoot').classList.remove('hidden');
+      document.getElementById('tabRoot').classList.add('active');
+    }
+  };
+
+  window.backToCourses = () => {
+    if (activeSessionId) {
+      if (!confirm("يوجد جلسة غياب مفتوحة حالياً، هل تريد إغلاقها والعودة للمقررات؟")) return;
+      stopLiveSession(true);
+    }
+    switchTab('courses');
+  };
+
+  function loadDoctorCourses(isRoot) {
+    onValue(ref(db, `courses`), async (snap) => {
+      const container = document.getElementById('coursesList');
+      const rootCoursesTbody = document.getElementById('rootCoursesTable');
+      container.innerHTML = '';
+      if (rootCoursesTbody) rootCoursesTbody.innerHTML = '';
+      currentCourses = {};
+      const now = Date.now();
+      const retentionMs = (sysSettings.retentionDays || 150) * 24 * 60 * 60 * 1000;
+
+      if (!snap.exists()) {
+        container.innerHTML = '<p style="color:var(--muted);">لا توجد مقررات مسجلة بعد. اضغط على "+ إضافة مقرر جديد".</p>';
+        return;
+      }
+
+      const allCourses = snap.val();
+      let hasMyCourses = false;
+
+      for (const [cid, c] of Object.entries(allCourses)) {
+        const expiresAt = c.expiresAt || (c.createdAt + retentionMs);
+        const daysLeft = Math.ceil((expiresAt - now) / (1000 * 60 * 60 * 24));
+        const studentCount = c.students ? Object.keys(c.students).length : 0;
+
+        if (now > expiresAt && (c.doctorId === currentUser.uid || isRoot)) {
+          await remove(ref(db, `courses/${cid}`));
+          await remove(ref(db, `sessions/${cid}`));
+          continue;
+        }
+
+        if (isRoot && rootCoursesTbody) {
+          rootCoursesTbody.innerHTML += `
+            <tr>
+              <td>${escapeHtml(c.name)} (${escapeHtml(c.code)})</td>
+              <td>${escapeHtml(c.doctorName)}</td>
+              <td>${studentCount}</td>
+              <td>${daysLeft} يوم</td>
+              <td>
+                <button class="btn btn-outline btn-sm" onclick="extendCourseRetention('${cid}', ${expiresAt})">+60 يوم</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteCourseAdmin('${cid}')">حذف</button>
+              </td>
+            </tr>
+          `;
+        }
+
+        if (c.doctorId !== currentUser.uid) continue;
+        hasMyCourses = true;
+        currentCourses[cid] = c;
+
+        const warnHtml = daysLeft <= 15
+          ? `<div class="badge badge-danger" style="margin-bottom:10px; display:inline-block;">تنبيه: سيُحذف تلقائياً خلال ${daysLeft} يوم — حمّل الأرشيف</div>`
+          : `<div style="font-size:12px; color:var(--muted); margin-bottom:10px;">متبقي ${daysLeft} يوم على الأرشفة التلقائية</div>`;
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          ${warnHtml}
+          <h3 style="margin:0 0 6px;">${escapeHtml(c.name)}</h3>
+          <p style="color:var(--muted); font-size:13px; margin:0 0 12px;">${escapeHtml(c.code)} | ${escapeHtml(c.level)}</p>
+          <p style="font-size:13px; font-weight:700;">الطلاب المسجلون: ${studentCount} طالب</p>
+          <button class="btn btn-primary btn-sm" onclick="openCourseManage('${cid}')">إدارة المقرر والغياب</button>
+        `;
+        container.appendChild(card);
+      }
+
+      if (!hasMyCourses) {
+        container.innerHTML = '<p style="color:var(--muted);">لا توجد مقررات مسجلة باسمك بعد. اضغط على "+ إضافة مقرر جديد".</p>';
+      }
+    });
+  }
+
+  window.toggleImportSource = () => {
+    const mode = document.getElementById('importMode').value;
+    document.getElementById('fileImportBox').classList.toggle('hidden', mode !== 'file');
+    document.getElementById('copyImportBox').classList.toggle('hidden', mode !== 'copy');
+  };
+
+  function populateCopySelect() {
+    const sel = document.getElementById('copySourceCourse');
+    sel.innerHTML = '';
+    Object.entries(currentCourses).forEach(([cid, c]) => {
+      sel.innerHTML += `<option value="${cid}">${escapeHtml(c.name)} (${escapeHtml(c.code)})</option>`;
+    });
+  }
+
+  window.handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    parsedStudentsBuffer = [];
+    const ext = file.name.split('.').pop().toLowerCase();
+
+    try {
+      if (['xlsx', 'xls', 'csv'].includes(ext)) {
+        const data = await file.arrayBuffer();
+        const wb = XLSX.read(data);
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+        rows.forEach(r => {
+          if (r.length >= 2) {
+            const col0 = String(r[0] || '').trim();
+            const col1 = String(r[1] || '').trim();
+            if (/^\d{3,16}$/.test(col0) && col1.length >= 2) {
+              parsedStudentsBuffer.push({ code: col0, name: col1 });
+            } else if (/^\d{3,16}$/.test(col1) && col0.length >= 2) {
+              parsedStudentsBuffer.push({ code: col1, name: col0 });
+            }
+          }
+        });
+      } else if (ext === 'docx') {
+        const arrayBuffer = await file.arrayBuffer();
+        const res = await mammoth.extractRawText({ arrayBuffer });
+        extractStudentsFromText(res.value);
+      } else if (ext === 'pdf') {
+        const arrayBuffer = await file.arrayBuffer();
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = '';
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          fullText += content.items.map(item => item.str).join(' ') + '\n';
+        }
+        extractStudentsFromText(fullText);
+      }
+
+      const preview = document.getElementById('parsedPreview');
+      preview.classList.remove('hidden');
+      preview.textContent = `تم استخراج ${parsedStudentsBuffer.length} طالب بنجاح من الملف وجاهزون للحفظ.`;
+    } catch (err) {
+      alert("تعذر قراءة الملف: " + err.message);
+    }
+  };
+
+  function extractStudentsFromText(text) {
+    const lines = text.split(/\r?\n/);
+    lines.forEach(line => {
+      const match = line.match(/(\d{4,16})\s+([\u0600-\u06FFa-zA-Z\s]{4,60})/);
+      if (match) {
+        parsedStudentsBuffer.push({ code: match[1].trim(), name: match[2].trim() });
+      }
+    });
+  }
+
+  window.createCourse = async () => {
+    const name = document.getElementById('cName').value.trim();
+    const code = document.getElementById('cCode').value.trim();
+    const level = document.getElementById('cLevel').value.trim();
+    const mode = document.getElementById('importMode').value;
+
+    if (!name || !code) return alert("يرجى إدخال اسم وكود المقرر.");
+
+    let studentsObj = {};
+    if (mode === 'file') {
+      parsedStudentsBuffer.forEach(s => { studentsObj[s.code] = { name: s.name }; });
+    } else if (mode === 'copy') {
+      const srcId = document.getElementById('copySourceCourse').value;
+      if (srcId && currentCourses[srcId]?.students) {
+        studentsObj = JSON.parse(JSON.stringify(currentCourses[srcId].students));
+      }
+    }
+
+    const retentionMs = (sysSettings.retentionDays || 150) * 24 * 60 * 60 * 1000;
+    const newCourseRef = push(ref(db, 'courses'));
+    await set(newCourseRef, {
+      name, code, level,
+      doctorId: currentUser.uid,
+      doctorName: currentUser.displayName,
+      openEnrollment: mode === 'open',
+      createdAt: Date.now(),
+      expiresAt: Date.now() + retentionMs,
+      students: studentsObj
+    });
+
+    document.getElementById('cName').value = '';
+    document.getElementById('cCode').value = '';
+    document.getElementById('cLevel').value = '';
+    document.getElementById('parsedPreview').classList.add('hidden');
+    parsedStudentsBuffer = [];
+    alert("تم إنشاء المقرر بنجاح!");
+    switchTab('courses');
+  };
+
+  window.openCourseManage = (cid) => {
+    activeCourseId = cid;
+    ['secCourses', 'secNewCourse', 'secRoot'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    document.getElementById('secCourseManage').classList.remove('hidden');
+
+    const c = currentCourses[cid];
+    document.getElementById('mCourseTitle').textContent = `${c.name} (${c.code})`;
+    document.getElementById('mCourseMeta').textContent = c.level;
+    renderCourseAttendanceTable(cid);
+  };
+
+  // تبديل خيار GPS أثناء أو قبل الجلسة
+  window.onGpsToggleChange = async () => {
+    const useGps = document.getElementById('enableGpsToggle').checked;
+    document.getElementById('radiusControlBox').classList.toggle('hidden', !useGps);
+
+    if (activeSessionId) {
+      if (useGps) {
+        document.getElementById('gpsStatus').textContent = "جاري التقاط موقعك الجغرافي...";
+        navigator.geolocation.getCurrentPosition(async (pos) => {
+          await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), {
+            useGps: true,
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            radius: Number(document.getElementById('radiusSlider').value)
+          });
+          document.getElementById('gpsStatus').textContent = `التحقق الجغرافي مفعّل (${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)})`;
+        }, () => {
+          alert("تعذر الوصول للموقع الجغرافي، تم إبقاء الجلسة بدون GPS.");
+          document.getElementById('enableGpsToggle').checked = false;
+          document.getElementById('radiusControlBox').classList.add('hidden');
+        }, { enableHighAccuracy: true });
+      } else {
+        await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), { useGps: false });
+        document.getElementById('gpsStatus').textContent = "التحقق الجغرافي معطّل (الحضور بالباركود الديناميكي وبصمة الجهاز فقط).";
+      }
+    }
+  };
+
+  window.startLiveSession = () => {
+    const useGps = document.getElementById('enableGpsToggle').checked;
+    const btnStart = document.getElementById('btnStartSession');
+    btnStart.disabled = true;
+    document.getElementById('liveSessionPanel').classList.remove('hidden');
+    document.getElementById('radiusControlBox').classList.toggle('hidden', !useGps);
+    document.getElementById('radiusSlider').value = sysSettings.defaultRadius || 30;
+    document.getElementById('radiusVal').textContent = sysSettings.defaultRadius || 30;
+
+    const launchSession = async (lat = null, lng = null) => {
+      const sessionRef = push(ref(db, `sessions/${activeCourseId}`));
+      activeSessionId = sessionRef.key;
+      const initialToken = generateToken();
+
+      await set(sessionRef, {
+        active: true,
+        useGps,
+        lat, lng,
+        radius: Number(document.getElementById('radiusSlider').value),
+        token: initialToken,
+        date: new Date().toISOString().split('T')[0],
+        createdAt: Date.now()
+      });
+
+      renderDynamicQR(initialToken);
+      let secLeft = 8;
+      countdownTimer = setInterval(() => {
+        secLeft--;
+        if (secLeft <= 0) secLeft = 8;
+        document.getElementById('qrCountdown').textContent = `تحديث تلقائي خلال ${secLeft} ثوانٍ`;
+      }, 1000);
+
+      qrTimer = setInterval(async () => {
+        if (!activeSessionId) return;
+        const newTok = generateToken();
+        await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), { token: newTok });
+        renderDynamicQR(newTok);
+      }, 8000);
+
+      activeAttendeesRef = ref(db, `sessions/${activeCourseId}/${activeSessionId}/attendees`);
+      onValue(activeAttendeesRef, (snap) => {
+        const count = snap.exists() ? Object.keys(snap.val()).length : 0;
+        document.getElementById('liveCount').textContent = count;
+        renderCourseAttendanceTable(activeCourseId);
+      });
     };
-  };
-  const qCard=(q,i)=>{
-    let ed='';
-    if(q.type==='mcq'||q.type==='multi')ed=q.options.map((o,k)=>`<div class="row" style="margin:6px 0;flex-wrap:nowrap"><input type="${q.type==='mcq'?'radio':'checkbox'}" name="c${i}" data-q="${i}" data-f="corr" data-o="${k}" ${(q.type==='mcq'?q.correct===k:(q.correct||[]).includes(k))?'checked':''} title="الإجابة الصحيحة"><input data-q="${i}" data-f="opt" data-o="${k}" value="${esc(o)}" placeholder="الخيار ${k+1}"><button class="btn danger" data-act="delopt:${i}:${k}" ${q.options.length<=2?'disabled':''}>✕</button></div>`).join('')+`<button class="btn" data-act="addopt:${i}">＋ خيار</button><small class="mut"> حدّد الدائرة/المربع بجوار الإجابة الصحيحة</small>`;
-    else if(q.type==='tf')ed=`<div class="row">${['صح','خطأ'].map((t,k)=>`<label style="margin:0;display:flex;gap:6px;color:var(--tx)"><input type="radio" name="c${i}" data-q="${i}" data-f="tf" data-o="${k}" ${q.correct===k?'checked':''}>${t} هي الصحيحة</label>`).join('')}</div>`;
-    else if(q.type==='short')ed=`<label>الإجابات المقبولة (كل إجابة في سطر)</label><textarea data-q="${i}" data-f="acc">${esc((q.correct||[]).join('\n'))}</textarea>`;
-    else ed='<p class="mut">سؤال مقالي: يُصحَّح يدوياً من صفحة النتائج.</p>';
-    return `<div class="qc"><div class="row between"><span class="badge b-info">${i+1}. ${QT[q.type]}</span><div class="row"><button class="btn" data-act="up:${i}">↑</button><button class="btn" data-act="dn:${i}">↓</button><button class="btn danger" data-act="del:${i}">حذف</button></div></div>
-    <label>نص السؤال</label><textarea data-q="${i}" data-f="text">${esc(q.text)}</textarea><label>الدرجة</label><input type="number" min="0" step="0.5" style="max-width:120px" data-q="${i}" data-f="pts" value="${q.points}">${ed}</div>`;
-  };
-  draw();
-  const upd=e=>{
-    const t=e.target,f=t.dataset.f;if(!f)return;const q=M.questions[t.dataset.q],o=+t.dataset.o;
-    if(!q){M[f]=t.type==='checkbox'?t.checked:(f==='title'||f==='desc'?t.value:+t.value);return}
-    if(f==='text')q.text=t.value;else if(f==='pts')q.points=+t.value;else if(f==='opt')q.options[o]=t.value;
-    else if(f==='corr'){if(q.type==='mcq')q.correct=o;else q.correct=t.checked?[...new Set([...(q.correct||[]),o])]:(q.correct||[]).filter(x=>x!==o)}
-    else if(f==='tf')q.correct=o;else if(f==='acc')q.correct=t.value.split('\n').map(s=>s.trim()).filter(Boolean);
-  };
-  app.oninput=upd;app.onchange=upd;
-  app.onclick=e=>{
-    const b=e.target.closest('[data-act]');if(!b)return;const [a,x,y]=b.dataset.act.split(':'),i=+x;
-    if(a==='add')M.questions.push(mk(x));
-    else if(a==='del')M.questions.splice(i,1);
-    else if(a==='up'&&i>0)[M.questions[i-1],M.questions[i]]=[M.questions[i],M.questions[i-1]];
-    else if(a==='dn'&&i<M.questions.length-1)[M.questions[i+1],M.questions[i]]=[M.questions[i],M.questions[i+1]];
-    else if(a==='addopt')M.questions[i].options.push('');
-    else if(a==='delopt'){const q=M.questions[i],k=+y;q.options.splice(k,1);if(q.type==='mcq'){if(q.correct===k)q.correct=0;else if(q.correct>k)q.correct--}else q.correct=(q.correct||[]).filter(c=>c!==k).map(c=>c>k?c-1:c)}
-    else return;
-    const sy=scrollY;draw();scrollTo(0,sy);
-  };
-}
 
-/* ---------- الجلسة المباشرة (الكود + QR) ---------- */
-async function live(id){
-  let ex = await fb(`exams/${id}`), lastCode=null;
-  show(`<div class="row between"><h2>${esc(ex.title)}</h2><button class="btn" id="bk">→ رجوع</button></div>
-  <div class="card center" id="box"></div><div class="card"><h3>الطلاب المتصلون <span id="cnt" class="badge"></span></h3><div id="stu"></div></div>`);
-  $('#bk').onclick=dash;
-
-  const rotateNow = async () => {
-    const c = genCode(), now = Date.now();
-    await fb(`exams/${id}`, 'PATCH', {open:true, prev:ex.code||null, prevUntil:now+12000, code:c, codeAt:now});
-  };
-
-  const sync = async () => {
-    ex = await fb(`exams/${id}`);
-    const now = Date.now();
-    if(ex.open && ex.rotate > 0 && now - (ex.codeAt||0) >= ex.rotate*1000){
-      await rotateNow();
-      ex = await fb(`exams/${id}`);
+    if (useGps) {
+      if (!navigator.geolocation) {
+        btnStart.disabled = false;
+        return alert("المتصفح لا يدعم الـ GPS، يمكنك إلغاء تفعيل خيار الموقع الجغرافي والبدء بالباركود فقط.");
+      }
+      document.getElementById('gpsStatus').textContent = "جاري التقاط موقع القاعة تلقائياً...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          document.getElementById('gpsStatus').textContent = `التحقق الجغرافي مفعّل (${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)})`;
+          launchSession(pos.coords.latitude, pos.coords.longitude);
+        },
+        () => {
+          btnStart.disabled = false;
+          document.getElementById('liveSessionPanel').classList.add('hidden');
+          alert("تعذر التقاط موقعك الجغرافي. فعّل الـ GPS في جهازك أو ألغِ تحديد خيار الموقع الجغرافي أعلاه.");
+        },
+        { enableHighAccuracy: true }
+      );
+    } else {
+      document.getElementById('gpsStatus').textContent = "التحقق الجغرافي معطّل (الحضور بالباركود الديناميكي وبصمة الجهاز فقط).";
+      launchSession(null, null);
     }
-    const attsObj = await fb(`attempts/${id}`) || {};
-    const students = Object.values(attsObj).filter(Boolean).map(a=>{
-      if(a.status==='active' && now > a.deadline+3000) a.status='expired';
-      return a;
+  };
+
+  function generateToken() {
+    return Math.random().toString(36).substring(2, 8).toUpperCase();
+  }
+
+  function renderDynamicQR(token) {
+    const qrDiv = document.getElementById('qrcode');
+    qrDiv.innerHTML = '';
+    const baseUrl = window.location.origin + window.location.pathname;
+    const scanUrl = `${baseUrl}?c=${activeCourseId}&s=${activeSessionId}&t=${token}`;
+    new QRCode(qrDiv, { text: scanUrl, width: 220, height: 220 });
+  }
+
+  window.updateRadius = async (val) => {
+    document.getElementById('radiusVal').textContent = val;
+    if (activeSessionId) {
+      await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), { radius: Number(val) });
+    }
+  };
+
+  window.stopLiveSession = async (silent = false) => {
+    clearInterval(qrTimer);
+    clearInterval(countdownTimer);
+    if (activeAttendeesRef) {
+      off(activeAttendeesRef);
+      activeAttendeesRef = null;
+    }
+    if (activeSessionId) {
+      await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), { active: false });
+      activeSessionId = null;
+    }
+    document.getElementById('btnStartSession').disabled = false;
+    document.getElementById('liveSessionPanel').classList.add('hidden');
+    renderCourseAttendanceTable(activeCourseId);
+    if (!silent) alert("تم إغلاق جلسة الغياب بنجاح.");
+  };
+
+  async function renderCourseAttendanceTable(cid) {
+    const tbody = document.getElementById('studentsTableBody');
+    tbody.innerHTML = '';
+    const courseSnap = await get(ref(db, `courses/${cid}`));
+    if (!courseSnap.exists()) return;
+    const course = courseSnap.val();
+    currentCourses[cid] = course;
+
+    const sessionsSnap = await get(ref(db, `sessions/${cid}`));
+    const sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
+    const totalLectures = Object.keys(sessions).length;
+    const students = course.students || {};
+
+    Object.entries(students).forEach(([code, st]) => {
+      let presentCount = 0;
+      Object.values(sessions).forEach(sess => {
+        if (sess.attendees && sess.attendees[code]) presentCount++;
+      });
+      const absentCount = Math.max(0, totalLectures - presentCount);
+      const absentPct = totalLectures > 0 ? Math.round((absentCount / totalLectures) * 100) : 0;
+      const limit = sysSettings.absenceLimit || 25;
+
+      let statusBadge = `<span class="badge badge-ok">منتظم</span>`;
+      if (absentPct >= limit) statusBadge = `<span class="badge badge-danger">محروم (${absentPct}%)</span>`;
+      else if (absentPct >= limit - 10 && absentPct > 0) statusBadge = `<span class="badge badge-warn">إنذار (${absentPct}%)</span>`;
+
+      tbody.innerHTML += `
+        <tr>
+          <td><strong>${escapeHtml(code)}</strong></td>
+          <td>${escapeHtml(st.name)}</td>
+          <td>${presentCount} / ${totalLectures}</td>
+          <td>${absentCount}</td>
+          <td>${absentPct}%</td>
+          <td>${statusBadge}</td>
+          <td>
+            ${activeSessionId ? `<button class="btn btn-outline btn-sm" onclick="manualCheckIn('${escapeHtml(code)}')">+ تحضير يدوي</button>` : '-'}
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  window.manualCheckIn = async (code) => {
+    if (!activeSessionId) return alert("افتح جلسة غياب أولاً.");
+    await set(ref(db, `sessions/${activeCourseId}/${activeSessionId}/attendees/${code}`), {
+      t: Date.now(), d: 'MANUAL_BY_DOCTOR'
+    });
+    alert("تم تسجيل حضور الطالب يدوياً.");
+  };
+
+  window.exportCourseExcel = async () => {
+    const course = currentCourses[activeCourseId];
+    const sessionsSnap = await get(ref(db, `sessions/${activeCourseId}`));
+    const sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
+    const sessionEntries = Object.entries(sessions);
+    const totalLectures = sessionEntries.length;
+
+    const summaryRows = [];
+    const matrixRows = [];
+
+    Object.entries(course.students || {}).forEach(([code, st]) => {
+      let present = 0;
+      const matrixRow = { "الكود الجامعي": code, "اسم الطالب": st.name };
+      sessionEntries.forEach(([sid, sess], idx) => {
+        const attended = sess.attendees && sess.attendees[code];
+        if (attended) present++;
+        matrixRow[`محاضرة ${idx + 1} (${sess.date})`] = attended ? "حاضر" : "غائب";
+      });
+      const absent = totalLectures - present;
+      const pct = totalLectures > 0 ? Math.round((absent / totalLectures) * 100) : 0;
+      summaryRows.push({
+        "الكود الجامعي": code,
+        "اسم الطالب": st.name,
+        "إجمالي المحاضرات": totalLectures,
+        "الحضور": present,
+        "الغياب": absent,
+        "نسبة الغياب %": pct + "%",
+        "الحالة": pct >= (sysSettings.absenceLimit || 25) ? "محروم" : "منتظم"
+      });
+      matrixRows.push(matrixRow);
     });
 
-    const box=$('#box');if(!box)return;
-    if(!ex.open){
-      lastCode=null;
-      box.innerHTML=`<p class="mut">الاختبار مغلق. افتحه ليظهر كود الدخول لطلابك.</p><button class="btn pri" id="op" style="font-size:20px">🔓 فتح الاختبار</button>`;
-      $('#op').onclick=async()=>{await rotateNow();sync();};
-    } else {
-      const baseUrl = location.href.split('?')[0];
-      const url = baseUrl + '?code=' + ex.code;
-      if(ex.code !== lastCode){
-        lastCode = ex.code;
-        box.innerHTML=`<p class="mut">كود الدخول — اعرضه على الشاشة${ex.rotate?` (يتغير كل ${ex.rotate} ثانية)`:''}</p><div class="codebox" id="cd">${ex.code}</div>
-        ${ex.rotate?'<div class="bar" style="max-width:420px;margin:8px auto"><div id="rb"></div></div>':''}
-        <div class="row" style="justify-content:center;margin:14px 0"><div class="qrbox" id="qr"></div></div>
-        <p class="mut" style="direction:ltr;font-size:13px">${esc(url)}</p>
-        ${location.protocol==='file:'?'<p style="color:var(--warn);font-size:13px">⚠️ أنت تفتح الملف من جهازك مباشرة (file://)؛ ارفعه على Netlify Drop أو GitHub Pages ليتمكن الطلاب من فتح الرابط.</p>':''}
-        <div class="row" style="justify-content:center"><button class="btn" id="rt">🔄 تغيير الكود الآن</button><button class="btn danger" id="cl">🔒 إغلاق الدخول</button></div>`;
-        try{new QRCode($('#qr'),{text:url,width:220,height:220,correctLevel:QRCode.CorrectLevel.M})}catch{$('#qr').textContent='تعذر تحميل مكتبة QR'}
-        $('#rt').onclick=async()=>{await rotateNow();sync();};
-        $('#cl').onclick=async()=>{await fb(`exams/${id}`,'PATCH',{open:false,code:null,prev:null});sync();};
-      }
-      const rb=$('#rb');
-      if(rb && ex.rotate){
-        const rem = Math.max(0, Math.ceil(((ex.codeAt||now) + ex.rotate*1000 - now)/1000));
-        rb.style.width=(rem/ex.rotate*100)+'%';
-      }
-    }
-    $('#cnt').textContent=students.length;
-    $('#stu').innerHTML=students.length?`<table><tr><th>الاسم</th><th>الرقم الجامعي</th><th>الحالة</th></tr>${students.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.sid)}</td><td>${badge(s.status)}</td></tr>`).join('')}</table>`:'<p class="mut">لم يدخل أحد بعد.</p>';
+    const metaRows = sessionEntries.map(([sid, sess], idx) => ({
+      "رقم المحاضرة": idx + 1,
+      "التاريخ": sess.date,
+      "التحقق الجغرافي": sess.useGps ? "مفعّل" : "معطّل",
+      "خط العرض": sess.lat || "-",
+      "خط الطول": sess.lng || "-",
+      "النطاق الجغرافي (متر)": sess.useGps ? sess.radius : "-"
+    }));
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), "ملخص الحضور");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(matrixRows), "سجل المحاضرات");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(metaRows), "بيانات الجلسات");
+    XLSX.writeFile(wb, `أرشيف_انتظام_${course.code}.xlsx`);
   };
-  await sync();
-  timers.push(setInterval(()=>sync().catch(()=>{}), 2500));
-}
 
-/* ---------- النتائج ---------- */
-async function results(id){
-  const [ex, attsObj] = await Promise.all([fb(`exams/${id}`), fb(`attempts/${id}`)]);
-  const rs = Object.values(attsObj||{}).filter(Boolean).sort((a,b)=>(a.startedAt||0)-(b.startedAt||0)).map(a=>{
-    if(a.status==='active' && Date.now() > a.deadline+3000) a.status='expired';
-    const viols = a.violations ? Object.values(a.violations) : [];
-    return {...a, viols, ...gradeExam(ex, a)};
-  });
-  show(`<div class="row between"><h2>📊 نتائج: ${esc(ex.title)}</h2><div class="row"><button class="btn" id="csv">⬇ تصدير Excel/CSV</button><button class="btn" id="bk">→ رجوع</button></div></div>
-  <div class="card" style="overflow:auto">${rs.length?`<table><tr><th>الاسم</th><th>الرقم</th><th>الحالة</th><th>الدرجة</th><th>المخالفات</th><th></th></tr>${rs.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.sid)}</td><td>${badge(r.status)}</td><td><b>${r.score}</b> / ${r.total}${r.pending?' <span class="badge b-warn">مقالي</span>':''}</td><td class="mut" style="font-size:13px">${r.viols.map(v=>esc(v.r)).join('، ')||'—'}</td>
-  <td><div class="row"><button class="btn" data-v="${r.id}">تفاصيل</button>${r.status==='locked'?`<button class="btn" data-u="${r.id}">السماح بالعودة</button>`:''}</div></td></tr>`).join('')}</table>`:'<p class="mut center">لا توجد محاولات بعد.</p>'}</div>`);
-  $('#bk').onclick=dash;
-  $('#csv').onclick=()=>{const rows=[['الاسم','الرقم الجامعي','الحالة','الدرجة','من','المخالفات'],...rs.map(r=>[r.name,r.sid,stLabel[r.status][0],r.score,r.total,r.viols.map(v=>v.r).join(' | ')])];
-    const c='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='results.csv';a.click()};
-  app.querySelectorAll('[data-u]').forEach(b=>b.onclick=async()=>{await fb(`attempts/${id}/${b.dataset.u}/status`,'PUT','unlocked');toast('يمكن للطالب الدخول مرة أخرى بنفس الرقم الجامعي والكود الحالي');results(id)});
-  app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>detail(b.dataset.v, ex));
-}
-async function detail(aid, ex){
-  const L = await fb(`attempts/${ex.id}/${aid}`);
-  const fa=(q,a)=>a==null||a===''?'<i class="mut">لم يجب</i>':q.type==='tf'?(a==0?'صح':'خطأ'):q.type==='mcq'?esc(q.options[a]):q.type==='multi'?esc((a||[]).map(i=>q.options[i]).join('، ')):esc(a);
-  const ca=q=>q.type==='tf'?(q.correct==0?'صح':'خطأ'):q.type==='mcq'?esc(q.options[q.correct]):q.type==='multi'?esc((q.correct||[]).map(i=>q.options[i]).join('، ')):q.type==='short'?esc((q.correct||[]).join(' / ')):'—';
-  const m=modal(`<h3>${esc(L.name)} <small class="mut">(${esc(L.sid)})</small></h3>${(ex.questions||[]).map((q,i)=>{const s=scoreQ(q,(L.answers||{})[q.id],L);return `<div class="qc"><b>${i+1}. ${esc(q.text)}</b><p>إجابته: ${fa(q,(L.answers||{})[q.id])}</p>${q.type==='essay'?`<div class="row"><span>الدرجة:</span><input type="number" min="0" max="${q.points}" step="0.5" style="max-width:100px" data-q="${q.id}" value="${s??''}"> / ${q.points}<button class="btn" data-g="${q.id}">حفظ</button></div>`:`<p class="mut">الصحيح: ${ca(q)} — <span class="${s?'':'danger'}">${s} / ${q.points}</span></p>`}</div>`}).join('')}<button class="btn" id="x">إغلاق</button>`);
-  m.querySelector('#x').onclick=()=>{m.remove();results(ex.id)};
-  m.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{
-    const val = Math.min(Math.max(0, Number(m.querySelector(`input[data-q="${b.dataset.g}"]`).value)||0), 1000);
-    await fb(`attempts/${ex.id}/${aid}/manual/${b.dataset.g}`, 'PUT', val);
-    toast('تم الحفظ');
-  });
-}
+  // تصدير كشف الإنذارات والحرمان بصيغة PDF جاهزة للطباعة
+  window.exportWarningsPDF = async () => {
+    const course = currentCourses[activeCourseId];
+    const sessionsSnap = await get(ref(db, `sessions/${activeCourseId}`));
+    const sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
+    const totalLectures = Object.keys(sessions).length;
 
-/* ---------- البداية ---------- */
-const pc=new URLSearchParams(location.search).get('code');
-pc?sJoin(pc):home();
+    if (totalLectures === 0) return alert("لا توجد محاضرات مسجلة بعد لإصدار تقرير.");
+
+    const limit = sysSettings.absenceLimit || 25;
+    const flaggedStudents = [];
+
+    Object.entries(course.students || {}).forEach(([code, st]) => {
+      let present = 0;
+      Object.values(sessions).forEach(sess => {
+        if (sess.attendees && sess.attendees[code]) present++;
+      });
+      const absent = totalLectures - present;
+      const pct = Math.round((absent / totalLectures) * 100);
+      if (pct >= Math.max(1, limit - 10)) {
+        flaggedStudents.push({
+          code,
+          name: st.name,
+          present,
+          absent,
+          pct,
+          status: pct >= limit ? "محروم من دخول الامتحان" : "إنذار بالغياب"
+        });
+      }
+    });
+
+    if (flaggedStudents.length === 0) {
+      return alert("لا يوجد طلاب منذرون أو محرومون في هذا المقرر حتى الآن.");
+    }
+
+    const rowsHtml = flaggedStudents.map((s, idx) => `
+      <tr>
+        <td>${idx + 1}</td>
+        <td>${escapeHtml(s.code)}</td>
+        <td>${escapeHtml(s.name)}</td>
+        <td>${s.present} / ${totalLectures}</td>
+        <td>${s.absent}</td>
+        <td>${s.pct}%</td>
+        <td style="font-weight:bold; color:${s.pct >= limit ? '#b91c1c' : '#b45309'};">${s.status}</td>
+      </tr>
+    `).join('');
+
+    const printWin = window.open('', '_blank');
+    printWin.document.write(`
+      <!DOCTYPE html>
+      <html lang="ar" dir="rtl">
+      <head>
+        <meta charset="UTF-8" />
+        <title>كشف الإنذارات والحرمان - ${escapeHtml(course.name)}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+        <style>
+          body { font-family: 'Cairo', sans-serif; padding: 30px; color: #1e293b; }
+          .header { text-align: center; border-bottom: 2px solid #0f4c81; padding-bottom: 16px; margin-bottom: 24px; }
+          .header h1 { margin: 0; color: #0f4c81; font-size: 22px; }
+          .meta { display: flex; justify-content: space-between; margin-bottom: 16px; font-size: 14px; font-weight: bold; }
+          table { width: 100%; border-collapse: collapse; font-size: 13px; }
+          th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: center; }
+          th { background: #f1f5f9; }
+          .footer { margin-top: 30px; display: flex; justify-content: space-between; font-size: 13px; color: #475569; }
+          @media print { button { display: none; } }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h1>منصة انتظام | ENTEZAM — كشف الإنذارات والحرمان الرسمي</h1>
+          <p style="margin:6px 0 0;">نسبة الحرمان المعتمدة: ${limit}% | إجمالي المحاضرات المنعقدة: ${totalLectures}</p>
+        </div>
+        <div class="meta">
+          <span>المقرر: ${escapeHtml(course.name)} (${escapeHtml(course.code)})</span>
+          <span>أستاذ المقرر: د. ${escapeHtml(course.doctorName)}</span>
+          <span>التاريخ: ${new Date().toISOString().split('T')[0]}</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>م</th>
+              <th>الكود الجامعي</th>
+              <th>اسم الطالب</th>
+              <th>الحضور</th>
+              <th>الغياب</th>
+              <th>نسبة الغياب</th>
+              <th>الموقف</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="footer">
+          <span>توقيع أستاذ المقرر: ............................</span>
+          <span>نظام انتظام — إعداد: الباهي عبدالرحمن محمد</span>
+        </div>
+        <script>window.onload = () => { window.print(); };<\/script>
+      </body>
+      </html>
+    `);
+    printWin.document.close();
+  };
+
+  // ================= منطق الطالب عند مسح الباركود =================
+  async function initStudentCheckIn(cid, sid, token) {
+    try {
+      const courseSnap = await get(ref(db, `courses/${cid}`));
+      const sessSnap = await get(ref(db, `sessions/${cid}/${sid}`));
+
+      if (!courseSnap.exists() || !sessSnap.exists()) {
+        document.getElementById('stForm').classList.add('hidden');
+        return showStudentError("رابط الجلسة غير صالح.");
+      }
+
+      const course = courseSnap.val();
+      const sess = sessSnap.val();
+
+      document.getElementById('stCourseName').textContent = `${course.name} (${course.code})`;
+      document.getElementById('stSessionMeta').textContent = `د. ${course.doctorName} | تاريخ المحاضرة: ${sess.date}`;
+
+      if (!sess.active) {
+        document.getElementById('stForm').classList.add('hidden');
+        return showStudentError("تم إغلاق تسجيل الغياب لهذه المحاضرة.");
+      }
+      if (sess.token !== token) {
+        document.getElementById('stForm').classList.add('hidden');
+        return showStudentError("انتهت صلاحية رمز الباركود! امسح الباركود الحالي من شاشة الدكتور مباشرة.");
+      }
+
+      const lockKey = `entezam_lock_${sid}`;
+      if (localStorage.getItem(lockKey)) {
+        document.getElementById('stForm').classList.add('hidden');
+        return showStudentError("تم تسجيل حضور من هذا الهاتف في هذه المحاضرة مسبقاً. لا يمكن التسجيل لزميل آخر.");
+      }
+
+      if (course.openEnrollment) {
+        document.getElementById('stNameBox').classList.remove('hidden');
+      }
+    } catch (e) {
+      showStudentError("حدث خطأ أثناء الاتصال بالخادم: " + e.message);
+    }
+  }
+
+  window.submitStudentAttendance = async () => {
+    const code = document.getElementById('stCodeInput').value.trim();
+    const stName = document.getElementById('stNameInput').value.trim();
+    if (!code) return alert("يرجى إدخال الكود الجامعي.");
+
+    const btn = document.getElementById('btnSubmitStudent');
+    btn.disabled = true;
+
+    try {
+      const courseSnap = await get(ref(db, `courses/${scanCourseId}`));
+      const sessSnap = await get(ref(db, `sessions/${scanCourseId}/${scanSessionId}`));
+      const course = courseSnap.val();
+      const sess = sessSnap.val();
+
+      if (!sess.active || sess.token !== scanToken) {
+        btn.disabled = false;
+        return showStudentError("انتهت صلاحية الباركود أو أُغلقت الجلسة. أعد المسح من الشاشة.");
+      }
+
+      if (!course.openEnrollment && (!course.students || !course.students[code])) {
+        btn.disabled = false;
+        return showStudentError("كودك الجامعي غير مدرج في قائمة هذا المقرر. راجع دكتور المادة.");
+      }
+
+      const completeRegistration = async () => {
+        const deviceId = getDeviceFingerprint();
+        const attendees = sess.attendees || {};
+        if (attendees[code]) {
+          btn.disabled = false;
+          return showStudentError("تم تسجيل حضورك مسبقاً في هذه المحاضرة.");
+        }
+        if (Object.values(attendees).some(a => a.d === deviceId)) {
+          btn.disabled = false;
+          return showStudentError("هذا الهاتف استُخدم بالفعل لتسجيل طالب آخر في هذه المحاضرة.");
+        }
+
+        if (course.openEnrollment && (!course.students || !course.students[code])) {
+          if (!stName) {
+            btn.disabled = false;
+            return alert("يرجى كتابة اسمك الرباعي للتسجيل في القائمة.");
+          }
+          await set(ref(db, `courses/${scanCourseId}/students/${code}`), { name: stName });
+        }
+
+        await set(ref(db, `sessions/${scanCourseId}/${scanSessionId}/attendees/${code}`), {
+          t: Date.now(), d: deviceId
+        });
+
+        localStorage.setItem(`entezam_lock_${scanSessionId}`, code);
+        document.getElementById('stForm').classList.add('hidden');
+        document.getElementById('stAlertBox').innerHTML = `
+          <div class="alert" style="background:#dcfce7; color:#166534;">
+            تم تسجيل حضورك بنجاح في مقرر <strong>${escapeHtml(course.name)}</strong>!
+          </div>
+        `;
+      };
+
+      // إذا فعّل الدكتور التحقق الجغرافي في الجلسة
+      if (sess.useGps && sess.lat && sess.lng) {
+        navigator.geolocation.getCurrentPosition(async (pos) => {
+          try {
+            const dist = getDistanceMeters(pos.coords.latitude, pos.coords.longitude, sess.lat, sess.lng);
+            if (dist > sess.radius) {
+              btn.disabled = false;
+              return showStudentError(`أنت خارج النطاق الجغرافي للقاعة! المسافة الحالية: ${Math.round(dist)} متر (المسموح: ${sess.radius} متر).`);
+            }
+            await completeRegistration();
+          } catch (writeErr) {
+            btn.disabled = false;
+            showStudentError("تعذر إتمام التسجيل: " + writeErr.message);
+          }
+        }, () => {
+          btn.disabled = false;
+          showStudentError("يرجى تفعيل خدمة الموقع (GPS) في هاتفك لإتمام تسجيل الحضور.");
+        }, { enableHighAccuracy: true });
+      } else {
+        await completeRegistration();
+      }
+    } catch (err) {
+      btn.disabled = false;
+      showStudentError("حدث خطأ: " + err.message);
+    }
+  };
+
+  function getDistanceMeters(lat1, lon1, lat2, lon2) {
+    const R = 6371e3;
+    const φ1 = lat1 * Math.PI / 180, φ2 = lat2 * Math.PI / 180;
+    const Δφ = (lat2 - lat1) * Math.PI / 180, Δλ = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(Δφ/2)**2 + Math.cos(φ1)*Math.cos(φ2)*Math.sin(Δλ/2)**2;
+    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  }
+
+  function getDeviceFingerprint() {
+    const raw = [navigator.userAgent, screen.width, screen.height, Intl.DateTimeFormat().resolvedOptions().timeZone].join('|');
+    let hash = 0;
+    for (let i = 0; i < raw.length; i++) hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+    return 'DEV_' + Math.abs(hash).toString(16);
+  }
+
+  function showStudentError(msg) {
+    document.getElementById('stAlertBox').innerHTML = `<div class="alert alert-danger">${msg}</div>`;
+  }
+
+  // ================= صلاحيات الإدارة العليا (Root) =================
+  function loadRootData() {
+    onValue(ref(db, 'doctors'), (snap) => {
+      const tbody = document.getElementById('rootDoctorsTable');
+      tbody.innerHTML = '';
+      if (!snap.exists()) return;
+      Object.entries(snap.val()).forEach(([uid, d]) => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${escapeHtml(d.name)}</td>
+            <td>${escapeHtml(d.email)}</td>
+            <td>${d.approved ? '<span class="badge badge-ok">مفعّل</span>' : '<span class="badge badge-warn">معلق</span>'}</td>
+            <td>
+              <button class="btn btn-sm ${d.approved ? 'btn-danger' : 'btn-accent'}" onclick="toggleDoctorApproval('${uid}', ${!d.approved})">
+                ${d.approved ? 'إيقاف الحساب' : 'اعتماد وتفعيل'}
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+    });
+  }
+
+  window.toggleDoctorApproval = (uid, status) => update(ref(db, `doctors/${uid}`), { approved: status });
+  window.extendCourseRetention = (cid, currentExp) => update(ref(db, `courses/${cid}`), { expiresAt: currentExp + (60 * 24 * 60 * 60 * 1000) });
+  window.deleteCourseAdmin = async (cid) => {
+    if (!confirm("هل أنت متأكد من حذف هذا المقرر وسجلاته نهائياً؟")) return;
+    await remove(ref(db, `courses/${cid}`));
+    await remove(ref(db, `sessions/${cid}`));
+  };
+
+  window.saveRootSettings = async () => {
+    await set(ref(db, 'system_settings'), {
+      defaultRadius: Number(document.getElementById('rootDefaultRadius').value),
+      absenceLimit: Number(document.getElementById('rootAbsenceLimit').value),
+      retentionDays: Number(document.getElementById('rootRetentionDays').value),
+      notice: document.getElementById('rootGlobalNotice').value.trim()
+    });
+    alert("تم حفظ إعدادات النظام العامة بنجاح.");
+  };
 </script>
 </body>
 </html>

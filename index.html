@@ -8,6 +8,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
   
+  <!-- مكتبات Firebase الفورية (Compat SDK) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
   <!-- مكتبات الباركود وتصدير/استيراد الملفات -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -468,9 +473,57 @@
   جميع الحقوق محفوظة © 2026 منصة <strong>انتظام | ENTEZAM</strong> — تصميم وتطوير: <strong>الباهي عبدالرحمن محمد</strong>
 </footer>
 
-<!-- سكربت الواجهة الفوري -->
 <script>
-  var html5QrScanner = null;
+  const firebaseConfig = {
+    apiKey: "AIzaSyD5zolmR_gWLztoWXIPgTVuxjd0MvSarkQ",
+    authDomain: "entzam-38d2d.firebaseapp.com",
+    databaseURL: "https://entzam-38d2d-default-rtdb.firebaseio.com",
+    projectId: "entzam-38d2d",
+    storageBucket: "entzam-38d2d.firebasestorage.app",
+    messagingSenderId: "546992694064",
+    appId: "1:546992694064:web:4992ae6f9099a48f155ef5",
+    measurementId: "G-TDPH7HWB8D"
+  };
+
+  const ROOT_EMAIL = "albahyabdlrhman@gmail.com";
+
+  let auth = null;
+  let db = null;
+  let googleProvider = null;
+
+  try {
+    if (typeof firebase === 'undefined') {
+      throw new Error("تعذر تحميل ملفات Firebase من الإنترنت. تأكد من اتصالك بالشبكة ثم حدّث الصفحة.");
+    }
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    auth = firebase.auth();
+    db = firebase.database();
+    googleProvider = new firebase.auth.GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+  } catch (initErr) {
+    const b = document.getElementById('globalErrorBanner');
+    b.textContent = "خطأ في التهيئة: " + initErr.message;
+    b.classList.remove('hidden');
+  }
+
+  let currentUser = null;
+  let currentCourses = {};
+  let activeCourseId = null;
+  let activeSessionId = null;
+  let activeAttendeesRef = null;
+  let qrTimer = null;
+  let countdownTimer = null;
+  let html5QrScanner = null;
+  let parsedStudentsBuffer = [];
+  let cachedDoctors = {};
+  let pendingRegisterName = "";
+  let sysSettings = { defaultRadius: 30, absenceLimit: 25, retentionDays: 150, notice: "" };
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
+  }
 
   function switchPortal(portal) {
     document.getElementById('btnSwitchTeacher').classList.toggle('active', portal === 'teacher');
@@ -492,12 +545,12 @@
   }
 
   function switchTab(tab) {
-    ['secCourses', 'secNewCourse', 'secCourseManage', 'secRoot'].forEach(function(id) {
-      var el = document.getElementById(id);
+    ['secCourses', 'secNewCourse', 'secCourseManage', 'secRoot'].forEach(id => {
+      const el = document.getElementById(id);
       if (el) el.classList.add('hidden');
     });
-    ['tabCourses', 'tabNewCourse', 'tabRoot'].forEach(function(id) {
-      var el = document.getElementById(id);
+    ['tabCourses', 'tabNewCourse', 'tabRoot'].forEach(id => {
+      const el = document.getElementById(id);
       if (el) el.classList.remove('active');
     });
     if (tab === 'courses') {
@@ -506,24 +559,23 @@
     } else if (tab === 'newCourse') {
       document.getElementById('secNewCourse').classList.remove('hidden');
       document.getElementById('tabNewCourse').classList.add('active');
-      if (window.appPopulateCopy) window.appPopulateCopy();
+      appPopulateCopy();
     } else if (tab === 'root') {
       document.getElementById('secRoot').classList.remove('hidden');
       document.getElementById('tabRoot').classList.add('active');
-      if (window.appMarkDoctorsSeen) window.appMarkDoctorsSeen();
+      appMarkDoctorsSeen();
     }
   }
 
   function toggleImportSource() {
-    var mode = document.getElementById('importMode').value;
+    const mode = document.getElementById('importMode').value;
     document.getElementById('fileImportBox').classList.toggle('hidden', mode !== 'file');
     document.getElementById('copyImportBox').classList.toggle('hidden', mode !== 'copy');
   }
 
   async function startCameraScanner() {
     if (typeof Html5Qrcode === 'undefined') {
-      alert("مكتبة الكاميرا قيد التحميل، انتظر ثانية ثم أعد المحاولة.");
-      return;
+      return alert("مكتبة الكاميرا قيد التحميل، انتظر ثانية ثم أعد المحاولة.");
     }
     try {
       html5QrScanner = new Html5Qrcode("qrReader");
@@ -532,7 +584,7 @@
       await html5QrScanner.start(
         { facingMode: "environment" },
         { fps: 10, qrbox: { width: 220, height: 220 } },
-        function(decodedText) {
+        (decodedText) => {
           stopCameraScanner();
           window.location.href = decodedText;
         }
@@ -546,103 +598,11 @@
 
   function stopCameraScanner() {
     if (html5QrScanner) {
-      html5QrScanner.stop().catch(function() {});
+      html5QrScanner.stop().catch(() => {});
       html5QrScanner = null;
     }
     document.getElementById('btnStartCameraScan').classList.remove('hidden');
     document.getElementById('btnStopCameraScan').classList.add('hidden');
-  }
-
-  function appGoogleLogin() {
-    if (!window._fbReady) return alert("جاري الاتصال بالخادم، انتظر ثانية ثم اضغط مرة أخرى.");
-    window._fbGoogleLogin();
-  }
-  function appEmailLogin() {
-    if (!window._fbReady) return alert("جاري الاتصال بالخادم، انتظر ثانية ثم اضغط مرة أخرى.");
-    window._fbEmailLogin();
-  }
-  function appEmailRegister() {
-    if (!window._fbReady) return alert("جاري الاتصال بالخادم، انتظر ثانية ثم اضغط مرة أخرى.");
-    window._fbEmailRegister();
-  }
-  function appSendPasswordReset() {
-    if (!window._fbReady) return alert("جاري الاتصال بالخادم، انتظر ثانية ثم اضغط مرة أخرى.");
-    window._fbSendPasswordReset();
-  }
-  function appLogout() { if (window._fbLogout) window._fbLogout(); }
-  function appCreateCourse() { if (window._fbCreateCourse) window._fbCreateCourse(); }
-  function appBackCourses() { if (window._fbBackCourses) window._fbBackCourses(); }
-  function appStartSession() { if (window._fbStartSession) window._fbStartSession(); }
-  function appStopSession(s) { if (window._fbStopSession) window._fbStopSession(s); }
-  function appGpsToggle() { if (window._fbGpsToggle) window._fbGpsToggle(); }
-  function appChangeQrInterval() { if (window._fbChangeQrInterval) window._fbChangeQrInterval(); }
-  function appUpdateRadius(v) { if (window._fbUpdateRadius) window._fbUpdateRadius(v); }
-  function appExportExcel() { if (window._fbExportExcel) window._fbExportExcel(); }
-  function appExportPDF() { if (window._fbExportPDF) window._fbExportPDF(); }
-  function appSaveRoot() { if (window._fbSaveRoot) window._fbSaveRoot(); }
-  function appSubmitStudent() { if (window._fbSubmitStudent) window._fbSubmitStudent(); }
-  function appHandleFileUpload(e) { if (window._fbHandleFileUpload) window._fbHandleFileUpload(e); }
-</script>
-
-<!-- سكربت Firebase السحابي -->
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import {
-    getAuth,
-    GoogleAuthProvider,
-    signInWithPopup,
-    signInWithRedirect,
-    getRedirectResult,
-    signInWithEmailAndPassword,
-    createUserWithEmailAndPassword,
-    updateProfile,
-    sendPasswordResetEmail,
-    signOut,
-    onAuthStateChanged
-  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { getDatabase, ref, set, get, update, remove, onValue, push, off, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyD5zolmR_gWLztoWXIPgTVuxjd0MvSarkQ",
-    authDomain: "entzam-38d2d.firebaseapp.com",
-    databaseURL: "https://entzam-38d2d-default-rtdb.firebaseio.com",
-    projectId: "entzam-38d2d",
-    storageBucket: "entzam-38d2d.firebasestorage.app",
-    messagingSenderId: "546992694064",
-    appId: "1:546992694064:web:4992ae6f9099a48f155ef5",
-    measurementId: "G-TDPH7HWB8D"
-  };
-
-  const ROOT_EMAIL = "albahyabdlrhman@gmail.com";
-
-  let app, auth, db, provider;
-  try {
-    app = initializeApp(firebaseConfig);
-    auth = getAuth(app);
-    db = getDatabase(app);
-    provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    window._fbReady = true;
-  } catch (initErr) {
-    const b = document.getElementById('globalErrorBanner');
-    b.textContent = "خطأ في الاتصال بخادم Firebase: " + initErr.message;
-    b.classList.remove('hidden');
-  }
-
-  let currentUser = null;
-  let currentCourses = {};
-  let activeCourseId = null;
-  let activeSessionId = null;
-  let activeAttendeesRef = null;
-  let qrTimer = null;
-  let countdownTimer = null;
-  let parsedStudentsBuffer = [];
-  let cachedDoctors = {};
-  let pendingRegisterName = "";
-  let sysSettings = { defaultRadius: 30, absenceLimit: 25, retentionDays: 150, notice: "" };
-
-  function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
   }
 
   function showAuthError(msg) {
@@ -682,20 +642,22 @@
     }
   }
 
-  window._fbGoogleLogin = async () => {
+  async function appGoogleLogin() {
+    if (!auth) return alert("الخادم غير متصل. حدّث الصفحة.");
     document.getElementById('loginErrorBox').classList.add('hidden');
     try {
-      await signInWithPopup(auth, provider);
+      await auth.signInWithPopup(googleProvider);
     } catch (e) {
       if (e.code === 'auth/popup-blocked') {
-        await signInWithRedirect(auth, provider);
+        await auth.signInWithRedirect(googleProvider);
       } else {
         showAuthError(translateFirebaseAuthError(e));
       }
     }
-  };
+  }
 
-  window._fbEmailLogin = async () => {
+  async function appEmailLogin() {
+    if (!auth) return alert("الخادم غير متصل. حدّث الصفحة.");
     const email = document.getElementById('loginEmail').value.trim();
     const pass = document.getElementById('loginPassword').value;
     if (!email || !pass) return showAuthError("يرجى إدخال البريد الإلكتروني وكلمة المرور.");
@@ -703,15 +665,16 @@
     const btn = document.getElementById('btnEmailLogin');
     btn.disabled = true;
     try {
-      await signInWithEmailAndPassword(auth, email, pass);
+      await auth.signInWithEmailAndPassword(email, pass);
     } catch (e) {
       showAuthError(translateFirebaseAuthError(e));
     } finally {
       btn.disabled = false;
     }
-  };
+  }
 
-  window._fbEmailRegister = async () => {
+  async function appEmailRegister() {
+    if (!auth) return alert("الخادم غير متصل. حدّث الصفحة.");
     const name = document.getElementById('regName').value.trim();
     const email = document.getElementById('regEmail').value.trim();
     const pass = document.getElementById('regPassword').value;
@@ -723,119 +686,122 @@
     btn.disabled = true;
     pendingRegisterName = name;
     try {
-      const cred = await createUserWithEmailAndPassword(auth, email, pass);
-      await updateProfile(cred.user, { displayName: name });
+      const cred = await auth.createUserWithEmailAndPassword(email, pass);
+      await cred.user.updateProfile({ displayName: name });
     } catch (e) {
       pendingRegisterName = "";
       showAuthError(translateFirebaseAuthError(e));
     } finally {
       btn.disabled = false;
     }
-  };
+  }
 
-  window._fbSendPasswordReset = async () => {
+  async function appSendPasswordReset() {
+    if (!auth) return alert("الخادم غير متصل. حدّث الصفحة.");
     const email = document.getElementById('resetEmail').value.trim();
     if (!email) return showAuthError("يرجى كتابة بريدك الإلكتروني أولاً.");
 
     const btn = document.getElementById('btnSendReset');
     btn.disabled = true;
     try {
-      await sendPasswordResetEmail(auth, email);
+      await auth.sendPasswordResetEmail(email);
       showAuthSuccess("تم إرسال رابط تغيير كلمة السر إلى بريدك الإلكتروني (" + email + "). افتح الرسالة لتعيين كلمة مرور جديدة.");
     } catch (e) {
       showAuthError(translateFirebaseAuthError(e));
     } finally {
       btn.disabled = false;
     }
-  };
-
-  getRedirectResult(auth).catch(() => {});
-
-  window._fbLogout = () => {
-    if (activeSessionId) window._fbStopSession(true);
-    signOut(auth);
-  };
-
-  const urlParams = new URLSearchParams(window.location.search);
-  const scanCourseId = urlParams.get('c');
-  const scanSessionId = urlParams.get('s');
-  const scanToken = urlParams.get('t');
-
-  onValue(ref(db, 'system_settings'), (snap) => {
-    if (snap.exists()) {
-      sysSettings = { ...sysSettings, ...snap.val() };
-      const banner = document.getElementById('globalNoticeBanner');
-      if (sysSettings.notice) {
-        banner.textContent = "تنبيه إداري: " + sysSettings.notice;
-        banner.classList.remove('hidden');
-      } else {
-        banner.classList.add('hidden');
-      }
-      document.getElementById('rootDefaultRadius').value = sysSettings.defaultRadius || 30;
-      document.getElementById('rootAbsenceLimit').value = sysSettings.absenceLimit || 25;
-      document.getElementById('rootRetentionDays').value = sysSettings.retentionDays || 150;
-      document.getElementById('rootGlobalNotice').value = sysSettings.notice || "";
-    }
-  });
-
-  if (scanCourseId && scanSessionId && scanToken) {
-    document.getElementById('landingView').classList.add('hidden');
-    document.getElementById('studentView').classList.remove('hidden');
-    initStudentCheckIn(scanCourseId, scanSessionId, scanToken);
-  } else {
-    onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        document.getElementById('landingView').classList.remove('hidden');
-        document.getElementById('dashboardView').classList.add('hidden');
-        document.getElementById('suspendedView').classList.add('hidden');
-        document.getElementById('userControls').classList.add('hidden');
-        return;
-      }
-      currentUser = user;
-      const displayName = user.displayName || pendingRegisterName || user.email.split('@')[0];
-      document.getElementById('landingView').classList.add('hidden');
-      document.getElementById('userControls').classList.remove('hidden');
-      document.getElementById('userNameDisplay').textContent = displayName;
-
-      const isRoot = user.email.toLowerCase() === ROOT_EMAIL.toLowerCase();
-      const docRef = ref(db, `doctors/${user.uid}`);
-      const snap = await get(docRef);
-
-      if (!snap.exists()) {
-        await set(docRef, {
-          name: displayName,
-          email: user.email,
-          approved: true,
-          seenByRoot: isRoot ? true : false,
-          createdAt: Date.now()
-        });
-      }
-
-      const docData = (await get(docRef)).val();
-      if (docData && docData.approved === false && !isRoot) {
-        document.getElementById('suspendedView').classList.remove('hidden');
-        return;
-      }
-
-      document.getElementById('dashboardView').classList.remove('hidden');
-      if (isRoot) {
-        document.getElementById('tabRoot').classList.remove('hidden');
-        loadRootData();
-      }
-      loadDoctorCourses(isRoot);
-    });
   }
 
-  window._fbBackCourses = () => {
+  function appLogout() {
+    if (activeSessionId) appStopSession(true);
+    if (auth) auth.signOut();
+  }
+
+  if (auth && db) {
+    auth.getRedirectResult().catch(() => {});
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const scanCourseId = urlParams.get('c');
+    const scanSessionId = urlParams.get('s');
+    const scanToken = urlParams.get('t');
+
+    db.ref('system_settings').on('value', (snap) => {
+      if (snap.exists()) {
+        sysSettings = { ...sysSettings, ...snap.val() };
+        const banner = document.getElementById('globalNoticeBanner');
+        if (sysSettings.notice) {
+          banner.textContent = "تنبيه إداري: " + sysSettings.notice;
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+        document.getElementById('rootDefaultRadius').value = sysSettings.defaultRadius || 30;
+        document.getElementById('rootAbsenceLimit').value = sysSettings.absenceLimit || 25;
+        document.getElementById('rootRetentionDays').value = sysSettings.retentionDays || 150;
+        document.getElementById('rootGlobalNotice').value = sysSettings.notice || "";
+      }
+    });
+
+    if (scanCourseId && scanSessionId && scanToken) {
+      document.getElementById('landingView').classList.add('hidden');
+      document.getElementById('studentView').classList.remove('hidden');
+      initStudentCheckIn(scanCourseId, scanSessionId, scanToken);
+    } else {
+      auth.onAuthStateChanged(async (user) => {
+        if (!user) {
+          document.getElementById('landingView').classList.remove('hidden');
+          document.getElementById('dashboardView').classList.add('hidden');
+          document.getElementById('suspendedView').classList.add('hidden');
+          document.getElementById('userControls').classList.add('hidden');
+          return;
+        }
+        currentUser = user;
+        const displayName = user.displayName || pendingRegisterName || user.email.split('@')[0];
+        document.getElementById('landingView').classList.add('hidden');
+        document.getElementById('userControls').classList.remove('hidden');
+        document.getElementById('userNameDisplay').textContent = displayName;
+
+        const isRoot = user.email.toLowerCase() === ROOT_EMAIL.toLowerCase();
+        const docRef = db.ref(`doctors/${user.uid}`);
+        const snap = await docRef.once('value');
+
+        if (!snap.exists()) {
+          await docRef.set({
+            name: displayName,
+            email: user.email,
+            approved: true,
+            seenByRoot: isRoot ? true : false,
+            createdAt: Date.now()
+          });
+        }
+
+        const docData = (await docRef.once('value')).val();
+        if (docData && docData.approved === false && !isRoot) {
+          document.getElementById('suspendedView').classList.remove('hidden');
+          return;
+        }
+
+        document.getElementById('dashboardView').classList.remove('hidden');
+        if (isRoot) {
+          document.getElementById('tabRoot').classList.remove('hidden');
+          loadRootData();
+        }
+        loadDoctorCourses(isRoot);
+      });
+    }
+  }
+
+  function appBackCourses() {
     if (activeSessionId) {
       if (!confirm("يوجد جلسة غياب مفتوحة حالياً، هل تريد إغلاقها والعودة للمقررات؟")) return;
-      window._fbStopSession(true);
+      appStopSession(true);
     }
     switchTab('courses');
-  };
+  }
 
   function loadDoctorCourses(isRoot) {
-    onValue(ref(db, `courses`), async (snap) => {
+    db.ref('courses').on('value', async (snap) => {
       const container = document.getElementById('coursesList');
       const rootCoursesTbody = document.getElementById('rootCoursesTable');
       container.innerHTML = '';
@@ -859,8 +825,8 @@
         const autoNum = c.courseNumber || 'ENT-1000';
 
         if (now > expiresAt && (c.doctorId === currentUser.uid || isRoot)) {
-          await remove(ref(db, `courses/${cid}`));
-          await remove(ref(db, `sessions/${cid}`));
+          await db.ref(`courses/${cid}`).remove();
+          await db.ref(`sessions/${cid}`).remove();
           continue;
         }
 
@@ -909,15 +875,15 @@
     });
   }
 
-  window.appPopulateCopy = () => {
+  function appPopulateCopy() {
     const sel = document.getElementById('copySourceCourse');
     sel.innerHTML = '';
     Object.entries(currentCourses).forEach(([cid, c]) => {
       sel.innerHTML += `<option value="${cid}">${escapeHtml(c.courseNumber || '')} - ${escapeHtml(c.name)}</option>`;
     });
-  };
+  }
 
-  window._fbHandleFileUpload = async (e) => {
+  async function appHandleFileUpload(e) {
     const file = e.target.files[0];
     if (!file) return;
     parsedStudentsBuffer = [];
@@ -962,7 +928,7 @@
     } catch (err) {
       alert("تعذر قراءة الملف: " + err.message);
     }
-  };
+  }
 
   function extractStudentsFromText(text) {
     const lines = text.split(/\r?\n/);
@@ -975,14 +941,14 @@
   }
 
   async function generateNextCourseNumber() {
-    const counterRef = ref(db, 'counters/courseSeq');
-    const result = await runTransaction(counterRef, (currentVal) => {
+    const counterRef = db.ref('counters/courseSeq');
+    const result = await counterRef.transaction((currentVal) => {
       return (currentVal || 1000) + 1;
     });
     return `ENT-${result.snapshot.val()}`;
   }
 
-  window._fbCreateCourse = async () => {
+  async function appCreateCourse() {
     const name = document.getElementById('cName').value.trim();
     const code = document.getElementById('cCode').value.trim();
     const level = document.getElementById('cLevel').value.trim();
@@ -1006,8 +972,8 @@
       }
 
       const retentionMs = (sysSettings.retentionDays || 150) * 24 * 60 * 60 * 1000;
-      const newCourseRef = push(ref(db, 'courses'));
-      await set(newCourseRef, {
+      const newCourseRef = db.ref('courses').push();
+      await newCourseRef.set({
         courseNumber: autoCourseNumber,
         name, code, level,
         doctorId: currentUser.uid,
@@ -1030,9 +996,9 @@
     } finally {
       btn.disabled = false;
     }
-  };
+  }
 
-  window.openCourseManage = (cid) => {
+  function openCourseManage(cid) {
     activeCourseId = cid;
     ['secCourses', 'secNewCourse', 'secRoot'].forEach(id => document.getElementById(id).classList.add('hidden'));
     document.getElementById('secCourseManage').classList.remove('hidden');
@@ -1042,9 +1008,8 @@
     document.getElementById('mCourseTitle').textContent = `${c.name} ${c.code ? `(${c.code})` : ''}`;
     document.getElementById('mCourseMeta').textContent = c.level;
     renderCourseAttendanceTable(cid);
-  };
+  }
 
-  // التحكم في سرعة تحديث الباركود (10، 20، 30، 45، 60 ثانية أو ثابت)
   function startQrRotationSchedule(initialToken) {
     clearInterval(qrTimer);
     clearInterval(countdownTimer);
@@ -1078,19 +1043,19 @@
     qrTimer = setInterval(async () => {
       if (!activeSessionId) return;
       const newTok = generateToken();
-      await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), { token: newTok });
+      await db.ref(`sessions/${activeCourseId}/${activeSessionId}`).update({ token: newTok });
       renderDynamicQR(newTok);
     }, intervalSec * 1000);
   }
 
-  window._fbChangeQrInterval = async () => {
+  async function appChangeQrInterval() {
     if (!activeSessionId) return;
     const newTok = generateToken();
-    await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), { token: newTok });
+    await db.ref(`sessions/${activeCourseId}/${activeSessionId}`).update({ token: newTok });
     startQrRotationSchedule(newTok);
-  };
+  }
 
-  window._fbGpsToggle = async () => {
+  async function appGpsToggle() {
     const useGps = document.getElementById('enableGpsToggle').checked;
     document.getElementById('radiusControlBox').classList.toggle('hidden', !useGps);
 
@@ -1098,7 +1063,7 @@
       if (useGps) {
         document.getElementById('gpsStatus').textContent = "جاري التقاط موقعك الجغرافي...";
         navigator.geolocation.getCurrentPosition(async (pos) => {
-          await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), {
+          await db.ref(`sessions/${activeCourseId}/${activeSessionId}`).update({
             useGps: true,
             lat: pos.coords.latitude,
             lng: pos.coords.longitude,
@@ -1111,13 +1076,13 @@
           document.getElementById('radiusControlBox').classList.add('hidden');
         }, { enableHighAccuracy: true });
       } else {
-        await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), { useGps: false });
+        await db.ref(`sessions/${activeCourseId}/${activeSessionId}`).update({ useGps: false });
         document.getElementById('gpsStatus').textContent = "التحقق الجغرافي معطّل (الحضور بالباركود وبصمة الجهاز فقط).";
       }
     }
-  };
+  }
 
-  window._fbStartSession = () => {
+  function appStartSession() {
     const useGps = document.getElementById('enableGpsToggle').checked;
     const btnStart = document.getElementById('btnStartSession');
     btnStart.disabled = true;
@@ -1127,11 +1092,11 @@
     document.getElementById('radiusVal').textContent = sysSettings.defaultRadius || 30;
 
     const launchSession = async (lat = null, lng = null) => {
-      const sessionRef = push(ref(db, `sessions/${activeCourseId}`));
+      const sessionRef = db.ref(`sessions/${activeCourseId}`).push();
       activeSessionId = sessionRef.key;
       const initialToken = generateToken();
 
-      await set(sessionRef, {
+      await sessionRef.set({
         active: true,
         useGps,
         lat, lng,
@@ -1143,8 +1108,8 @@
 
       startQrRotationSchedule(initialToken);
 
-      activeAttendeesRef = ref(db, `sessions/${activeCourseId}/${activeSessionId}/attendees`);
-      onValue(activeAttendeesRef, (snap) => {
+      activeAttendeesRef = db.ref(`sessions/${activeCourseId}/${activeSessionId}/attendees`);
+      activeAttendeesRef.on('value', (snap) => {
         const count = snap.exists() ? Object.keys(snap.val()).length : 0;
         document.getElementById('liveCount').textContent = count;
         renderCourseAttendanceTable(activeCourseId);
@@ -1173,7 +1138,7 @@
       document.getElementById('gpsStatus').textContent = "التحقق الجغرافي معطّل (الحضور بالباركود وبصمة الجهاز فقط).";
       launchSession(null, null);
     }
-  };
+  }
 
   function generateToken() {
     return Math.random().toString(36).substring(2, 8).toUpperCase();
@@ -1187,39 +1152,39 @@
     new QRCode(qrDiv, { text: scanUrl, width: 220, height: 220 });
   }
 
-  window._fbUpdateRadius = async (val) => {
+  async function appUpdateRadius(val) {
     document.getElementById('radiusVal').textContent = val;
     if (activeSessionId) {
-      await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), { radius: Number(val) });
+      await db.ref(`sessions/${activeCourseId}/${activeSessionId}`).update({ radius: Number(val) });
     }
-  };
+  }
 
-  window._fbStopSession = async (silent = false) => {
+  async function appStopSession(silent = false) {
     clearInterval(qrTimer);
     clearInterval(countdownTimer);
     if (activeAttendeesRef) {
-      off(activeAttendeesRef);
+      activeAttendeesRef.off();
       activeAttendeesRef = null;
     }
     if (activeSessionId) {
-      await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), { active: false });
+      await db.ref(`sessions/${activeCourseId}/${activeSessionId}`).update({ active: false });
       activeSessionId = null;
     }
     document.getElementById('btnStartSession').disabled = false;
     document.getElementById('liveSessionPanel').classList.add('hidden');
     renderCourseAttendanceTable(activeCourseId);
     if (!silent) alert("تم إغلاق جلسة الغياب بنجاح.");
-  };
+  }
 
   async function renderCourseAttendanceTable(cid) {
     const tbody = document.getElementById('studentsTableBody');
     tbody.innerHTML = '';
-    const courseSnap = await get(ref(db, `courses/${cid}`));
+    const courseSnap = await db.ref(`courses/${cid}`).once('value');
     if (!courseSnap.exists()) return;
     const course = courseSnap.val();
     currentCourses[cid] = course;
 
-    const sessionsSnap = await get(ref(db, `sessions/${cid}`));
+    const sessionsSnap = await db.ref(`sessions/${cid}`).once('value');
     const sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
     const totalLectures = Object.keys(sessions).length;
     const students = course.students || {};
@@ -1253,17 +1218,17 @@
     });
   }
 
-  window.manualCheckIn = async (code) => {
+  async function manualCheckIn(code) {
     if (!activeSessionId) return alert("افتح جلسة غياب أولاً.");
-    await set(ref(db, `sessions/${activeCourseId}/${activeSessionId}/attendees/${code}`), {
+    await db.ref(`sessions/${activeCourseId}/${activeSessionId}/attendees/${code}`).set({
       t: Date.now(), d: 'MANUAL_BY_DOCTOR'
     });
     alert("تم تسجيل حضور الطالب يدوياً.");
-  };
+  }
 
-  window._fbExportExcel = async () => {
+  async function appExportExcel() {
     const course = currentCourses[activeCourseId];
-    const sessionsSnap = await get(ref(db, `sessions/${activeCourseId}`));
+    const sessionsSnap = await db.ref(`sessions/${activeCourseId}`).once('value');
     const sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
     const sessionEntries = Object.entries(sessions);
     const totalLectures = sessionEntries.length;
@@ -1309,11 +1274,11 @@
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(matrixRows), "سجل المحاضرات");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(metaRows), "بيانات الجلسات");
     XLSX.writeFile(wb, `أرشيف_انتظام_${course.courseNumber || course.code}.xlsx`);
-  };
+  }
 
-  window._fbExportPDF = async () => {
+  async function appExportPDF() {
     const course = currentCourses[activeCourseId];
-    const sessionsSnap = await get(ref(db, `sessions/${activeCourseId}`));
+    const sessionsSnap = await db.ref(`sessions/${activeCourseId}`).once('value');
     const sessions = sessionsSnap.exists() ? sessionsSnap.val() : {};
     const totalLectures = Object.keys(sessions).length;
 
@@ -1409,12 +1374,12 @@
       </html>
     `);
     printWin.document.close();
-  };
+  }
 
   async function initStudentCheckIn(cid, sid, token) {
     try {
-      const courseSnap = await get(ref(db, `courses/${cid}`));
-      const sessSnap = await get(ref(db, `sessions/${cid}/${sid}`));
+      const courseSnap = await db.ref(`courses/${cid}`).once('value');
+      const sessSnap = await db.ref(`sessions/${cid}/${sid}`).once('value');
 
       if (!courseSnap.exists() || !sessSnap.exists()) {
         document.getElementById('stForm').classList.add('hidden');
@@ -1450,7 +1415,12 @@
     }
   }
 
-  window._fbSubmitStudent = async () => {
+  async function appSubmitStudent() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const scanCourseId = urlParams.get('c');
+    const scanSessionId = urlParams.get('s');
+    const scanToken = urlParams.get('t');
+
     const code = document.getElementById('stCodeInput').value.trim();
     const stName = document.getElementById('stNameInput').value.trim();
     if (!code) return alert("يرجى إدخال الكود الجامعي.");
@@ -1459,8 +1429,8 @@
     btn.disabled = true;
 
     try {
-      const courseSnap = await get(ref(db, `courses/${scanCourseId}`));
-      const sessSnap = await get(ref(db, `sessions/${scanCourseId}/${scanSessionId}`));
+      const courseSnap = await db.ref(`courses/${scanCourseId}`).once('value');
+      const sessSnap = await db.ref(`sessions/${scanCourseId}/${scanSessionId}`).once('value');
       const course = courseSnap.val();
       const sess = sessSnap.val();
 
@@ -1491,10 +1461,10 @@
             btn.disabled = false;
             return alert("يرجى كتابة اسمك الرباعي للتسجيل في القائمة.");
           }
-          await set(ref(db, `courses/${scanCourseId}/students/${code}`), { name: stName });
+          await db.ref(`courses/${scanCourseId}/students/${code}`).set({ name: stName });
         }
 
-        await set(ref(db, `sessions/${scanCourseId}/${scanSessionId}/attendees/${code}`), {
+        await db.ref(`sessions/${scanCourseId}/${scanSessionId}/attendees/${code}`).set({
           t: Date.now(), d: deviceId
         });
 
@@ -1531,7 +1501,7 @@
       btn.disabled = false;
       showStudentError("حدث خطأ: " + err.message);
     }
-  };
+  }
 
   function getDistanceMeters(lat1, lon1, lat2, lon2) {
     const R = 6371e3;
@@ -1553,7 +1523,7 @@
   }
 
   function loadRootData() {
-    onValue(ref(db, 'doctors'), (snap) => {
+    db.ref('doctors').on('value', (snap) => {
       const tbody = document.getElementById('rootDoctorsTable');
       const badge = document.getElementById('newDoctorsBadge');
       tbody.innerHTML = '';
@@ -1592,31 +1562,35 @@
     });
   }
 
-  window.appMarkDoctorsSeen = async () => {
+  async function appMarkDoctorsSeen() {
     for (const [uid, d] of Object.entries(cachedDoctors)) {
       if (d.seenByRoot === false) {
-        await update(ref(db, `doctors/${uid}`), { seenByRoot: true });
+        await db.ref(`doctors/${uid}`).update({ seenByRoot: true });
       }
     }
-  };
+  }
 
-  window.toggleDoctorApproval = (uid, status) => update(ref(db, `doctors/${uid}`), { approved: status });
-  window.extendCourseRetention = (cid, currentExp) => update(ref(db, `courses/${cid}`), { expiresAt: currentExp + (60 * 24 * 60 * 60 * 1000) });
-  window.deleteCourseAdmin = async (cid) => {
+  function toggleDoctorApproval(uid, status) {
+    db.ref(`doctors/${uid}`).update({ approved: status });
+  }
+  function extendCourseRetention(cid, currentExp) {
+    db.ref(`courses/${cid}`).update({ expiresAt: currentExp + (60 * 24 * 60 * 60 * 1000) });
+  }
+  async function deleteCourseAdmin(cid) {
     if (!confirm("هل أنت متأكد من حذف هذا المقرر وسجلاته نهائياً؟")) return;
-    await remove(ref(db, `courses/${cid}`));
-    await remove(ref(db, `sessions/${cid}`));
-  };
+    await db.ref(`courses/${cid}`).remove();
+    await db.ref(`sessions/${cid}`).remove();
+  }
 
-  window._fbSaveRoot = async () => {
-    await set(ref(db, 'system_settings'), {
+  async function appSaveRoot() {
+    await db.ref('system_settings').set({
       defaultRadius: Number(document.getElementById('rootDefaultRadius').value),
       absenceLimit: Number(document.getElementById('rootAbsenceLimit').value),
       retentionDays: Number(document.getElementById('rootRetentionDays').value),
       notice: document.getElementById('rootGlobalNotice').value.trim()
     });
     alert("تم حفظ إعدادات النظام العامة بنجاح.");
-  };
+  }
 </script>
 </body>
 </html>

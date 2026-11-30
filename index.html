@@ -122,7 +122,7 @@
     }
     footer strong { color: var(--primary); }
     @media (max-width: 768px) {
-      #liveSessionGrid { grid-template-columns: 1fr !important; }
+      #liveSessionGrid, #sessionControlsGrid { grid-template-columns: 1fr !important; }
     }
   </style>
 </head>
@@ -153,7 +153,7 @@
       <button type="button" class="portal-btn" id="btnSwitchStudent" onclick="switchPortal('student')">بوابة الطالب</button>
     </div>
 
-    <!-- قسم بوابة المعلم (مثل منصة إتقان: جوجل + إيميل وباسورد + نسيان كلمة السر) -->
+    <!-- قسم بوابة المعلم -->
     <div id="teacherPortalBox">
       <div style="text-align:center;">
         <div class="brand-logo" style="margin:0 auto 12px; width:56px; height:56px; font-size:24px;">ان</div>
@@ -166,14 +166,12 @@
       <div id="loginErrorBox" class="alert alert-danger hidden"></div>
       <div id="loginSuccessBox" class="alert alert-ok hidden"></div>
 
-      <!-- زر الدخول السريع بجوجل -->
       <button type="button" class="btn btn-outline" id="btnGoogleLogin" onclick="appGoogleLogin()" style="width:100%; justify-content:center; padding:11px; border-color:var(--primary); color:var(--primary);">
         المتابعة باستخدام حساب جوجل (Google)
       </button>
 
       <div class="divider">أو باستخدام البريد الإلكتروني وكلمة المرور</div>
 
-      <!-- التبديل بين تسجيل الدخول وإنشاء حساب جديد -->
       <div class="sub-auth-tabs" id="authModeTabs">
         <button type="button" class="sub-auth-btn active" id="btnModeLogin" onclick="switchAuthMode('login')">تسجيل الدخول</button>
         <button type="button" class="sub-auth-btn" id="btnModeRegister" onclick="switchAuthMode('register')">إنشاء حساب جديد</button>
@@ -206,7 +204,7 @@
         </button>
       </div>
 
-      <!-- نموذج استعادة وتغيير كلمة السر عند نسيانها -->
+      <!-- نموذج استعادة وتغيير كلمة السر -->
       <div id="passwordResetForm" class="hidden">
         <h4 style="margin:0 0 8px; color:var(--primary);">استعادة وتغيير كلمة المرور</h4>
         <p style="font-size:13px; color:var(--muted); margin-top:0;">
@@ -317,20 +315,36 @@
           </div>
         </div>
 
-        <div class="checkbox-row" style="margin-top:16px;">
-          <input type="checkbox" id="enableGpsToggle" checked onchange="appGpsToggle()" />
-          <div>
-            <label for="enableGpsToggle" style="font-weight:700; cursor:pointer;">تفعيل التحديد الجغرافي التلقائي (GPS) للجلسة</label>
-            <div style="font-size:12px; color:var(--muted);">عند التفعيل يُلزم الطالب بالتواجد داخل نطاق القاعة؛ وعند الإلغاء يعتمد التسجيل على الباركود المتجدد وبصمة الهاتف فقط.</div>
+        <!-- إعدادات الجلسة: التحكم في GPS + التحكم في مدة الباركود -->
+        <div id="sessionControlsGrid" class="grid" style="grid-template-columns: 1.4fr 1fr; margin-top:16px; align-items:stretch;">
+          <div class="checkbox-row" style="margin-bottom:0;">
+            <input type="checkbox" id="enableGpsToggle" checked onchange="appGpsToggle()" />
+            <div>
+              <label for="enableGpsToggle" style="font-weight:700; cursor:pointer;">تفعيل التحديد الجغرافي التلقائي (GPS) للجلسة</label>
+              <div style="font-size:12px; color:var(--muted);">عند التفعيل يُلزم الطالب بالتواجد داخل نطاق القاعة؛ وعند الإلغاء يعتمد على الباركود وبصمة الهاتف فقط.</div>
+            </div>
+          </div>
+
+          <div style="background:#f8fafc; padding:12px 14px; border-radius:10px; border:1px solid var(--border);">
+            <label for="qrIntervalSelect" style="font-weight:700; font-size:13px; display:block;">مدة تحديث رمز الباركود (QR):</label>
+            <select id="qrIntervalSelect" onchange="appChangeQrInterval()" style="margin-top:6px; margin-bottom:0; background:#fff;">
+              <option value="10" selected>متغير كل 10 ثوانٍ (حماية عالية)</option>
+              <option value="20">متغير كل 20 ثانية</option>
+              <option value="30">متغير كل 30 ثانية</option>
+              <option value="45">متغير كل 45 ثانية</option>
+              <option value="60">متغير كل 60 ثانية (دقيقة)</option>
+              <option value="0">باركود ثابت طوال الجلسة</option>
+            </select>
           </div>
         </div>
 
+        <!-- لوحة الجلسة النشطة -->
         <div id="liveSessionPanel" class="hidden" style="margin-top:20px; padding-top:20px; border-top:2px solid var(--border);">
           <div id="liveSessionGrid" class="grid" style="grid-template-columns: 1fr 1fr; align-items:center;">
             <div id="qrBox">
               <div id="qrcode"></div>
-              <p style="margin:12px 0 4px; font-weight:700; color:var(--primary);">يتجدد الباركود تلقائياً كل 8 ثوانٍ لمنع التلاعب</p>
-              <span id="qrCountdown" class="badge badge-warn">تحديث خلال 8 ثوانٍ</span>
+              <p id="qrModeTitle" style="margin:12px 0 4px; font-weight:700; color:var(--primary);">يتجدد الباركود تلقائياً كل 10 ثوانٍ</p>
+              <span id="qrCountdown" class="badge badge-warn">تحديث خلال 10 ثوانٍ</span>
             </div>
             <div>
               <h3>حالة الجلسة والنطاق</h3>
@@ -348,6 +362,7 @@
           </div>
         </div>
 
+        <!-- جدول إحصائيات الطلاب -->
         <h3 style="margin-top:24px;">سجل انتظام الطلاب في المقرر</h3>
         <div style="overflow-x:auto;">
           <table>
@@ -450,7 +465,7 @@
 </div>
 
 <footer>
-  جميع الحقوق محفوظة &copy; 2026 منصة <strong>انتظام | ENTEZAM</strong> — تصميم وتطوير: <strong>الباهي عبدالرحمن محمد</strong>
+  جميع الحقوق محفوظة © 2026 منصة <strong>انتظام | ENTEZAM</strong> — تصميم وتطوير: <strong>الباهي عبدالرحمن محمد</strong>
 </footer>
 
 <!-- سكربت الواجهة الفوري -->
@@ -538,7 +553,6 @@
     document.getElementById('btnStopCameraScan').classList.add('hidden');
   }
 
-  // دوال وسيطة تضمن استجابة الأزرار فوراً أو إظهار تنبيه واضح
   function appGoogleLogin() {
     if (!window._fbReady) return alert("جاري الاتصال بالخادم، انتظر ثانية ثم اضغط مرة أخرى.");
     window._fbGoogleLogin();
@@ -561,6 +575,7 @@
   function appStartSession() { if (window._fbStartSession) window._fbStartSession(); }
   function appStopSession(s) { if (window._fbStopSession) window._fbStopSession(s); }
   function appGpsToggle() { if (window._fbGpsToggle) window._fbGpsToggle(); }
+  function appChangeQrInterval() { if (window._fbChangeQrInterval) window._fbChangeQrInterval(); }
   function appUpdateRadius(v) { if (window._fbUpdateRadius) window._fbUpdateRadius(v); }
   function appExportExcel() { if (window._fbExportExcel) window._fbExportExcel(); }
   function appExportPDF() { if (window._fbExportPDF) window._fbExportPDF(); }
@@ -627,7 +642,7 @@
   let sysSettings = { defaultRadius: 30, absenceLimit: 25, retentionDays: 150, notice: "" };
 
   function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
   }
 
   function showAuthError(msg) {
@@ -667,7 +682,6 @@
     }
   }
 
-  // 1. الدخول بجوجل
   window._fbGoogleLogin = async () => {
     document.getElementById('loginErrorBox').classList.add('hidden');
     try {
@@ -681,7 +695,6 @@
     }
   };
 
-  // 2. تسجيل الدخول بالبريد وكلمة المرور
   window._fbEmailLogin = async () => {
     const email = document.getElementById('loginEmail').value.trim();
     const pass = document.getElementById('loginPassword').value;
@@ -698,7 +711,6 @@
     }
   };
 
-  // 3. إنشاء حساب جديد بالبريد وكلمة المرور
   window._fbEmailRegister = async () => {
     const name = document.getElementById('regName').value.trim();
     const email = document.getElementById('regEmail').value.trim();
@@ -721,7 +733,6 @@
     }
   };
 
-  // 4. إرسال رابط تغيير كلمة السر عند نسيانها
   window._fbSendPasswordReset = async () => {
     const email = document.getElementById('resetEmail').value.trim();
     if (!email) return showAuthError("يرجى كتابة بريدك الإلكتروني أولاً.");
@@ -730,7 +741,7 @@
     btn.disabled = true;
     try {
       await sendPasswordResetEmail(auth, email);
-      showAuthSuccess("تم إرسال رابط تغيير كلمة السر إلى بريدك الإلكتروني (" + email + "). افتح الرسالة (تحقق من البريد غير الهام Spam أيضاً) لتعيين كلمة مرور جديدة.");
+      showAuthSuccess("تم إرسال رابط تغيير كلمة السر إلى بريدك الإلكتروني (" + email + "). افتح الرسالة لتعيين كلمة مرور جديدة.");
     } catch (e) {
       showAuthError(translateFirebaseAuthError(e));
     } finally {
@@ -1033,6 +1044,52 @@
     renderCourseAttendanceTable(cid);
   };
 
+  // التحكم في سرعة تحديث الباركود (10، 20، 30، 45، 60 ثانية أو ثابت)
+  function startQrRotationSchedule(initialToken) {
+    clearInterval(qrTimer);
+    clearInterval(countdownTimer);
+
+    const intervalSec = Number(document.getElementById('qrIntervalSelect').value);
+    const modeTitle = document.getElementById('qrModeTitle');
+    const countdownBadge = document.getElementById('qrCountdown');
+
+    if (initialToken) {
+      renderDynamicQR(initialToken);
+    }
+
+    if (intervalSec === 0) {
+      modeTitle.textContent = "باركود ثابت طوال الجلسة (محمي ببصمة الهاتف)";
+      countdownBadge.textContent = "ثابت — لا يتغير";
+      countdownBadge.className = "badge badge-ok";
+      return;
+    }
+
+    modeTitle.textContent = `يتجدد الباركود تلقائياً كل ${intervalSec} ثانية لمنع التلاعب`;
+    countdownBadge.className = "badge badge-warn";
+    let secLeft = intervalSec;
+    countdownBadge.textContent = `تحديث تلقائي خلال ${secLeft} ثانية`;
+
+    countdownTimer = setInterval(() => {
+      secLeft--;
+      if (secLeft <= 0) secLeft = intervalSec;
+      countdownBadge.textContent = `تحديث تلقائي خلال ${secLeft} ثانية`;
+    }, 1000);
+
+    qrTimer = setInterval(async () => {
+      if (!activeSessionId) return;
+      const newTok = generateToken();
+      await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), { token: newTok });
+      renderDynamicQR(newTok);
+    }, intervalSec * 1000);
+  }
+
+  window._fbChangeQrInterval = async () => {
+    if (!activeSessionId) return;
+    const newTok = generateToken();
+    await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), { token: newTok });
+    startQrRotationSchedule(newTok);
+  };
+
   window._fbGpsToggle = async () => {
     const useGps = document.getElementById('enableGpsToggle').checked;
     document.getElementById('radiusControlBox').classList.toggle('hidden', !useGps);
@@ -1055,7 +1112,7 @@
         }, { enableHighAccuracy: true });
       } else {
         await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), { useGps: false });
-        document.getElementById('gpsStatus').textContent = "التحقق الجغرافي معطّل (الحضور بالباركود الديناميكي وبصمة الجهاز فقط).";
+        document.getElementById('gpsStatus').textContent = "التحقق الجغرافي معطّل (الحضور بالباركود وبصمة الجهاز فقط).";
       }
     }
   };
@@ -1084,20 +1141,7 @@
         createdAt: Date.now()
       });
 
-      renderDynamicQR(initialToken);
-      let secLeft = 8;
-      countdownTimer = setInterval(() => {
-        secLeft--;
-        if (secLeft <= 0) secLeft = 8;
-        document.getElementById('qrCountdown').textContent = `تحديث تلقائي خلال ${secLeft} ثوانٍ`;
-      }, 1000);
-
-      qrTimer = setInterval(async () => {
-        if (!activeSessionId) return;
-        const newTok = generateToken();
-        await update(ref(db, `sessions/${activeCourseId}/${activeSessionId}`), { token: newTok });
-        renderDynamicQR(newTok);
-      }, 8000);
+      startQrRotationSchedule(initialToken);
 
       activeAttendeesRef = ref(db, `sessions/${activeCourseId}/${activeSessionId}/attendees`);
       onValue(activeAttendeesRef, (snap) => {
@@ -1126,7 +1170,7 @@
         { enableHighAccuracy: true }
       );
     } else {
-      document.getElementById('gpsStatus').textContent = "التحقق الجغرافي معطّل (الحضور بالباركود الديناميكي وبصمة الجهاز فقط).";
+      document.getElementById('gpsStatus').textContent = "التحقق الجغرافي معطّل (الحضور بالباركود وبصمة الجهاز فقط).";
       launchSession(null, null);
     }
   };
